@@ -227,7 +227,7 @@ celery -A quest_dnc beat --loglevel=info \
 
 ## Billing
 
-- Credit tiers: Starter $10→100K, Professional $20→250K, Enterprise $50→1M
+- Credit tiers: Starter $25→100K, Professional $65→250K, Enterprise $120→1M
   (defined in `PRICING_TIERS`, `billing/views.py`)
 - **Card (Checkout Page — primary):** used whenever `CHECKOUTPAGE_API_KEY`,
   `CHECKOUTPAGE_WEBHOOK_SECRET` and at least one `CHECKOUTPAGE_URL_<TIER>` are set; it then takes

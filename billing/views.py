@@ -37,10 +37,10 @@ logger = logging.getLogger(__name__)
 PRICING_TIERS = [
     {
         'name': 'Starter',
-        'price': 10,
+        'price': 25,
         'credits': 100_000,
         'credits_display': '100,000',
-        'per_k': '$0.10',
+        'per_k': '$0.25',
         'highlighted': False,
         'features': [
             'Federal DNC Scrubbing',
@@ -52,10 +52,10 @@ PRICING_TIERS = [
     },
     {
         'name': 'Professional',
-        'price': 20,
+        'price': 65,
         'credits': 250_000,
         'credits_display': '250,000',
-        'per_k': '$0.08',
+        'per_k': '$0.26',
         'highlighted': True,
         'features': [
             'Federal DNC Scrubbing',
@@ -68,10 +68,10 @@ PRICING_TIERS = [
     },
     {
         'name': 'Enterprise',
-        'price': 50,
+        'price': 120,
         'credits': 1_000_000,
         'credits_display': '1,000,000',
-        'per_k': '$0.05',
+        'per_k': '$0.12',
         'highlighted': False,
         'features': [
             'Federal DNC Scrubbing',

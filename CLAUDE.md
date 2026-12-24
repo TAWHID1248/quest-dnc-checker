@@ -45,6 +45,7 @@ quest-dnc-checker/          ← Django project root (manage.py lives here)
 │   ├── tasks.py            ← process_scrub_job Celery task
 │   ├── views.py            ← scrubber_home + job_status (AJAX) + upload handler
 │   └── urls.py             ← /scrubber/ and /scrubber/status/<job_id>/
+├── verifier/               ← WhatsApp / Airbnb checks via CheckNumber.ai (checknumber.py client, tasks.py, VerifyJob)
 ├── support/                ← Support ticket model + views
 ├── quest_dnc/              ← Django config package
 │   ├── settings.py
@@ -238,6 +239,21 @@ Airbnb charge for both yes and no answers (`POSITIVE_ONLY`, `final_cost`). New s
 `hold_credits` → `settle_hold` / `release_hold`, keyed on the job id, which are safe to repeat.
 Free and paid credits are not separated (AppSumo rules are to be decided later).
 Tests: `billing/tests_credits.py` (the concurrency tests need PostgreSQL), `scrubber/tests.py`.
+
+---
+
+## WhatsApp + Airbnb checks (`verifier/`)
+
+`/verify/whatsapp/` and `/verify/airbnb/`; hidden when `CHECKNUMBER_API_KEY` is empty.
+
+- `start_job` parses the upload (`normalize_e164`: '+' international or US/Canada), holds credits and
+  submits once. `submitted_at` is claimed first; a submission with an unknown outcome fails the job
+  and refunds it instead of paying the provider twice.
+- **Celery beat is required:** `poll_open_jobs` (every 20 s) drives polling; `check_balance` (hourly)
+  emails admins below `CHECKNUMBER_LOW_BALANCE`.
+- Provider quirks seen live (Dec 2026): numbers come back without '+'; results are `<task>/all.csv` in a
+  zip; tiny tasks cost far more than list price (3 Airbnb numbers: $0.20), hence `VERIFY_MIN_NUMBERS`.
+- Tests: `verifier/tests.py` (provider mocked).
 
 ---
 

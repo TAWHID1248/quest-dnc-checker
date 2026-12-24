@@ -54,6 +54,21 @@ def normalize(raw: str) -> str | None:
     return digits
 
 
+def normalize_e164(raw: str) -> str | None:
+    """
+    E.164 form for services that cover every country.
+
+    '+' numbers keep their country code; anything else must be a US/Canada
+    number. A bare foreign number is ambiguous, so it is treated as invalid.
+    """
+    raw = raw.strip()
+    if raw.startswith('+') and not re.match(r'^\+\s*1', raw):
+        digits = _DIGIT_RE.sub('', raw)
+        return f'+{digits}' if 8 <= len(digits) <= 15 and digits[0] != '0' else None
+    us = normalize(raw)
+    return f'+1{us}' if us else None
+
+
 def format_number(num: str) -> str:
     """'9032757138' → '(903) 275-7138'."""
     return f"({num[:3]}) {num[3:6]}-{num[6:]}"
@@ -90,14 +105,14 @@ def cell_text(value: Any) -> str:
     return str(value).strip()
 
 
-def _token_normalize(text: str) -> str | None:
-    """normalize() with a cheap pre-filter for obviously non-phone tokens."""
+def _token_normalize(text: str, normalizer=normalize) -> str | None:
+    """normalizer() with a cheap pre-filter for obviously non-phone tokens."""
     if not text:
         return None
     digit_count = sum(c.isdigit() for c in text)
     if digit_count < 7:
         return None
-    return normalize(text)
+    return normalizer(text)
 
 
 # ── Raw row readers ───────────────────────────────────────────────────────────
@@ -201,12 +216,12 @@ class ParsedFile:
         return hdr
 
 
-def _looks_like_header(row: list[Any]) -> bool:
+def _looks_like_header(row: list[Any], normalizer=normalize) -> bool:
     """A first row is a header if it has words and no valid phone number."""
     texts = [cell_text(c) for c in row]
     if not any(_ALPHA_RE.search(t) for t in texts):
         return False
-    return not any(_token_normalize(t) for t in texts)
+    return not any(_token_normalize(t, normalizer) for t in texts)
 
 
 def _phone_col_from_header(header: list[Any]) -> int | None:
@@ -220,7 +235,9 @@ def _phone_col_from_header(header: list[Any]) -> int | None:
     return None
 
 
-def _find_number(row: list[Any], preferred_col: int | None) -> tuple[str | None, int | None]:
+def _find_number(
+    row: list[Any], preferred_col: int | None, normalizer=normalize,
+) -> tuple[str | None, int | None]:
     """
     Return (normalised_number, column_index) for a row.
 
@@ -229,21 +246,22 @@ def _find_number(row: list[Any], preferred_col: int | None) -> tuple[str | None,
     unexpected column still work.
     """
     if preferred_col is not None and preferred_col < len(row):
-        norm = _token_normalize(cell_text(row[preferred_col]))
+        norm = _token_normalize(cell_text(row[preferred_col]), normalizer)
         if norm:
             return norm, preferred_col
     for i, cell in enumerate(row):
         if i == preferred_col:
             continue
-        norm = _token_normalize(cell_text(cell))
+        norm = _token_normalize(cell_text(cell), normalizer)
         if norm:
             return norm, i
     return None, None
 
 
-def parse_file(file_obj, filename: str = '') -> ParsedFile:
+def parse_file(file_obj, filename: str = '', normalizer=normalize) -> ParsedFile:
     """
-    Fully parse an upload into a ParsedFile.
+    Fully parse an upload into a ParsedFile. `normalizer` turns a cell into the
+    canonical number, or None: normalize (US, 10 digits) or normalize_e164.
 
     Deduplication happens here so the task only pays the DNC check cost
     once per unique number; the first row carrying a number is the one
@@ -257,7 +275,7 @@ def parse_file(file_obj, filename: str = '') -> ParsedFile:
     for row in iter_rows(file_obj, filename):
         if first:
             first = False
-            if _looks_like_header(row):
+            if _looks_like_header(row, normalizer):
                 parsed.header = row
                 phone_col = _phone_col_from_header(row)
                 parsed.phone_col = phone_col
@@ -267,7 +285,7 @@ def parse_file(file_obj, filename: str = '') -> ParsedFile:
         parsed.total_rows += 1
         parsed.width = max(parsed.width, len(row))
 
-        norm, col = _find_number(row, phone_col)
+        norm, col = _find_number(row, phone_col, normalizer)
         if norm is None:
             parsed.invalid += 1
             continue

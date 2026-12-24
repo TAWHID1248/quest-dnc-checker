@@ -4,6 +4,8 @@ Job state changes that also move credits.
 A job's final status and its credit hold must change together, so each function
 locks the job row, checks the job is still open, and updates both in one
 transaction. Lock order: job, then user, then hold.
+
+Works for ScrubJob and verifier.VerifyJob, which share the same status values.
 """
 
 from django.db import transaction
@@ -20,7 +22,7 @@ OPEN_STATUSES = (
 )
 
 
-def close_job(job: ScrubJob, status: str, error_message: str = '', only_from=OPEN_STATUSES) -> bool:
+def close_job(job, status: str, error_message: str = '', only_from=OPEN_STATUSES) -> bool:
     """
     Mark an open job CANCELLED or FAILED and return its held credits.
 
@@ -28,7 +30,7 @@ def close_job(job: ScrubJob, status: str, error_message: str = '', only_from=OPE
     (e.g. it completed and was charged a moment earlier).
     """
     with transaction.atomic():
-        locked = ScrubJob.objects.select_for_update().get(pk=job.pk)
+        locked = type(job).objects.select_for_update().get(pk=job.pk)
         if locked.status not in only_from:
             job.status = locked.status
             return False
@@ -39,7 +41,7 @@ def close_job(job: ScrubJob, status: str, error_message: str = '', only_from=OPE
     return True
 
 
-def complete_job(job: ScrubJob, cost: int, update_fields: list) -> bool:
+def complete_job(job, cost: int, update_fields: list) -> bool:
     """
     Charge `cost`, return the unused hold and publish the results together.
 
@@ -47,7 +49,7 @@ def complete_job(job: ScrubJob, cost: int, update_fields: list) -> bool:
     and saving nothing, if the job was closed while it was being processed.
     """
     with transaction.atomic():
-        current = ScrubJob.objects.select_for_update().get(pk=job.pk)
+        current = type(job).objects.select_for_update().get(pk=job.pk)
         if current.status != ScrubJob.Status.PROCESSING:
             job.status = current.status
             return False

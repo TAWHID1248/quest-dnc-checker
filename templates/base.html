@@ -367,12 +367,20 @@
 
   <div class="overflow-y-auto flex-grow-1 py-2">
     <div class="nav-section-label">Main</div>
-    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' or request.resolver_match.url_name == 'home' %}active{% endif %}">
+    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.view_name == 'dashboard' or request.resolver_match.view_name == 'home' %}active{% endif %}">
       <i class="bi bi-speedometer2"></i> Dashboard
     </a>
     <a href="{% url 'scrubber:home' %}" class="nav-link {% if 'scrubber' in request.path %}active{% endif %}">
       <i class="bi bi-funnel"></i> DNC Scrubber
     </a>
+    {% if verification_enabled %}
+    <a href="{% url 'verifier:home' 'whatsapp' %}" class="nav-link {% if '/verify/whatsapp' in request.path %}active{% endif %}">
+      <i class="bi bi-whatsapp"></i> WhatsApp Check
+    </a>
+    <a href="{% url 'verifier:home' 'airbnb' %}" class="nav-link {% if '/verify/airbnb' in request.path %}active{% endif %}">
+      <i class="bi bi-house-door"></i> Airbnb Check
+    </a>
+    {% endif %}
 
     <div class="nav-section-label">Account</div>
     <a href="{% url 'billing:home' %}" class="nav-link {% if 'billing' in request.path %}active{% endif %}">

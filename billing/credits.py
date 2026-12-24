@@ -214,7 +214,7 @@ def settle_hold(reference, cost) -> CreditHold:
         if cost:
             _write_ledger(
                 locked, -cost, CreditTransaction.Type.USAGE,
-                service=hold.service, scrub_job_id=hold.scrub_job_id,
+                service=hold.service, scrub_job_id=hold.scrub_job_id, note=f'Job {reference}',
             )
     logger.info('Charged %s of %s held credits for %s', cost, hold.amount, reference)
     return hold

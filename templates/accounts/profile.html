@@ -165,8 +165,10 @@
             {% endif %}
           </td>
           <td style="color:#8b949e;">
-            {% if txn.scrub_job %}
-              {% if txn.service %}{{ txn.service|upper }} check · {% endif %}Job {{ txn.scrub_job.job_id }}
+            {% if txn.service %}
+              {{ txn.service|upper }} check · {{ txn.note }}
+            {% elif txn.scrub_job %}
+              Job {{ txn.scrub_job.job_id }}
             {% elif txn.note %}
               {{ txn.note }}
             {% elif txn.type == 'purchase' %}

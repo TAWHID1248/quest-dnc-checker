@@ -17,3 +17,8 @@ def dnc_last_updated(request):
 def google_auth(request):
     from django.conf import settings
     return {'google_auth_enabled': bool(settings.GOOGLE_CLIENT_ID)}
+
+
+def verification(request):
+    from django.conf import settings
+    return {'verification_enabled': bool(settings.CHECKNUMBER_API_KEY)}

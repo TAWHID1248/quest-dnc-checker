@@ -17,6 +17,7 @@ urlpatterns = [
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('dashboard/', dashboard_view, name='dashboard'),
     path('scrubber/', include('scrubber.urls', namespace='scrubber')),
+    path('verify/', include('verifier.urls', namespace='verifier')),
     path('billing/', include('billing.urls', namespace='billing')),
     path('support/', include('support.urls', namespace='support')),
     path('appsumo/', include('appsumo.urls', namespace='appsumo')),

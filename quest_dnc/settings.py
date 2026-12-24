@@ -24,6 +24,7 @@ INSTALLED_APPS = [
     'accounts',
     'agents',
     'scrubber',
+    'verifier',
     'billing',
     'support',
     'admin_panel',
@@ -57,6 +58,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'quest_dnc.context_processors.dnc_last_updated',
                 'quest_dnc.context_processors.google_auth',
+                'quest_dnc.context_processors.verification',
             ],
         },
     },
@@ -151,6 +153,15 @@ CELERY_BEAT_SCHEDULE = {
     'expire-promo-codes-hourly': {
         'task': 'agents.tasks.expire_promo_codes',
         'schedule': crontab(minute=0),  # top of every hour
+    },
+    'poll-verify-jobs': {
+        'task': 'verifier.tasks.poll_open_jobs',
+        'schedule': 20.0,
+        'options': {'expires': 20},     # do not pile up while the worker is down
+    },
+    'check-checknumber-balance': {
+        'task': 'verifier.tasks.check_balance',
+        'schedule': crontab(minute=30),
     },
 }
 
@@ -274,6 +285,17 @@ CREDIT_RATES = {
     'dnc':      config('CREDIT_RATE_DNC', default=1, cast=int),
     'whatsapp': config('CREDIT_RATE_WHATSAPP', default=2, cast=int),
     'airbnb':   config('CREDIT_RATE_AIRBNB', default=5, cast=int),
+}
+
+# WhatsApp + Airbnb checks (checknumber.ai). Without a key both are hidden.
+CHECKNUMBER_API_KEY = config('CHECKNUMBER_API_KEY', default='')
+# Email admins when our CheckNumber.ai balance drops below this many USD.
+CHECKNUMBER_LOW_BALANCE = config('CHECKNUMBER_LOW_BALANCE', default=5, cast=float)
+# Fewest numbers per job. CheckNumber.ai bills tiny tasks far above the list
+# price (3 Airbnb numbers cost $0.20 in Dec 2026), so small jobs lose money.
+VERIFY_MIN_NUMBERS = {
+    'whatsapp': config('VERIFY_MIN_WHATSAPP', default=100, cast=int),
+    'airbnb':   config('VERIFY_MIN_AIRBNB', default=1000, cast=int),
 }
 
 # Free credits granted automatically to every new account at signup.

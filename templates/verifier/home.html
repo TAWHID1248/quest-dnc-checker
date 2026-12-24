@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}{{ service_name }} Check — CheckDNC{% endblock %}
+{% block page_title %}{{ service_name }} Check{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header py-3"><h6 class="mb-0 fw-semibold">Find out which numbers are on {{ service_name }}</h6></div>
+      <div class="card-body p-4">
+        {% if enabled %}
+        <form id="verifyForm">
+          {% csrf_token %}
+          <label for="fileInput" class="form-label fw-semibold">Your list</label>
+          <input type="file" class="form-control" id="fileInput" name="file" accept=".csv,.txt,.xlsx" required>
+          <div class="form-text">CSV, TXT or XLSX, up to 80 MB and 1,000,000 numbers. At least {{ minimum }} valid numbers.</div>
+
+          <div class="border rounded p-3 my-4 small">
+            <div class="d-flex justify-content-between"><span class="text-secondary">Price</span><strong>{{ rate }} credits per number</strong></div>
+            <div class="d-flex justify-content-between mt-1"><span class="text-secondary">Available balance</span><span>{{ user.credits|floatformat:"0g" }} credits</span></div>
+            {% if held_credits %}
+            <div class="d-flex justify-content-between mt-1"><span class="text-secondary">On hold for unfinished jobs</span><span>{{ held_credits|floatformat:"0g" }} credits</span></div>
+            {% endif %}
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 fw-semibold" id="submitBtn">Start {{ service_name }} check</button>
+          <div class="progress mt-3 d-none" id="uploadBar" style="height:8px;"><div class="progress-bar" style="width:0"></div></div>
+          <div class="alert alert-danger mt-3 mb-0 d-none" id="formError" role="alert"></div>
+        </form>
+        {% else %}
+        <p class="mb-0 text-secondary">{{ service_name }} checks are not available right now. Please try again later.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header py-3"><h6 class="mb-0 fw-semibold">How it works</h6></div>
+      <div class="card-body p-4 small text-secondary">
+        <p><strong class="text-body">You get your file back</strong> with every original column, plus a <code>{{ service }}</code> column that says yes, no or unverified.</p>
+        <p><strong class="text-body">Yes and no answers both cost {{ rate }} credits.</strong> Numbers with no answer, duplicates and failed jobs are free.</p>
+        <p class="mb-0"><strong class="text-body">Numbers outside the US and Canada</strong> need a plus sign and country code, such as +44 20 7183 8750. US and Canada numbers work in any format.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-4">
+  <div class="card-header py-3"><h6 class="mb-0 fw-semibold">Your {{ service_name }} checks</h6></div>
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle small">
+      <thead><tr>
+        <th>Job</th><th>File</th><th class="text-end">Numbers</th><th class="text-end">Yes</th>
+        <th class="text-end">No</th><th>Status</th><th>Date</th><th class="text-end">Result</th>
+      </tr></thead>
+      <tbody id="jobs"></tbody>
+    </table>
+  </div>
+  <div class="text-center text-secondary py-5 d-none" id="noJobs">No checks yet. Upload a list to start.</div>
+</div>
+{{ jobs|json_script:"jobsData" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const BADGE = { queued: 'secondary', processing: 'primary', completed: 'success', failed: 'danger', cancelled: 'secondary' };
+  const ACTIVE = ['queued', 'processing'];
+  const body = document.getElementById('jobs');
+  const empty = document.getElementById('noJobs');
+  const num = n => (n || 0).toLocaleString();
+
+  // textContent only: file names come from users.
+  function cell(row, content, cls) {
+    const td = row.insertCell();
+    if (cls) td.className = cls;
+    if (content instanceof Node) td.append(content); else td.textContent = content;
+    return td;
+  }
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    e.className = cls; e.textContent = text;
+    return e;
+  }
+
+  function render(job) {
+    const row = document.createElement('tr');
+    row.id = job.job_id;
+    const done = job.status === 'completed';
+    cell(row, job.job_id, 'font-monospace text-nowrap');
+    const file = cell(row, job.filename, 'text-truncate');
+    file.style.maxWidth = '180px'; file.title = job.filename;
+    cell(row, job.total ? num(job.total) : '—', 'text-end');
+    cell(row, done ? num(job.registered) : '—', 'text-end');
+    cell(row, done ? num(job.not_registered) : '—', 'text-end');
+
+    const status = cell(row, el('span', 'badge text-bg-' + BADGE[job.status], job.status_display));
+    status.style.minWidth = '200px';
+    let detail = job.error;
+    if (job.status === 'processing' && job.processed) detail = num(job.processed) + ' checked so far';
+    if (done && job.unverified) detail = num(job.unverified) + ' unverified (free)';
+    if (detail) status.append(el('div', 'text-secondary mt-1', detail));
+
+    cell(row, job.date, 'text-nowrap');
+    let action = '—';
+    if (job.download_url) {
+      action = el('a', 'btn btn-sm btn-outline-success', 'Download');
+      action.href = job.download_url;
+    } else if (job.status === 'queued') {
+      action = el('button', 'btn btn-sm btn-outline-secondary', 'Cancel');
+      action.type = 'button';
+      action.onclick = () => { action.disabled = true; cancel(job.job_id); };
+    }
+    cell(row, action, 'text-end');
+
+    const old = document.getElementById(job.job_id);
+    if (old) old.replaceWith(row); else body.prepend(row);
+    empty.classList.add('d-none');
+    if (ACTIVE.includes(job.status)) setTimeout(() => poll(job.job_id), 5000);
+  }
+
+  function poll(id) {
+    fetch('/verify/jobs/' + id + '/')
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+      .then(render)
+      .catch(() => setTimeout(() => poll(id), 15000));
+  }
+
+  function cancel(id) {
+    const token = document.querySelector('[name=csrfmiddlewaretoken]');
+    fetch('/verify/jobs/' + id + '/cancel/', { method: 'POST', headers: { 'X-CSRFToken': token ? token.value : '' } })
+      .catch(() => {});                       // the running poll shows the real state
+  }
+
+  const jobs = JSON.parse(document.getElementById('jobsData').textContent);
+  if (!jobs.length) empty.classList.remove('d-none');
+  jobs.reverse().forEach(render);
+
+  const form = document.getElementById('verifyForm');
+  if (!form) return;
+  const button = document.getElementById('submitBtn');
+  const bar = document.getElementById('uploadBar');
+  const error = document.getElementById('formError');
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    error.classList.add('d-none');
+    bar.classList.remove('d-none');
+    button.disabled = true;
+    const xhr = new XMLHttpRequest();
+    const finish = message => {
+      button.disabled = false;
+      bar.classList.add('d-none');
+      bar.firstElementChild.style.width = '0';
+      if (message) { error.textContent = message; error.classList.remove('d-none'); }
+    };
+    xhr.upload.onprogress = ev => {
+      if (ev.lengthComputable) bar.firstElementChild.style.width = (ev.loaded / ev.total * 100) + '%';
+    };
+    xhr.onload = () => {
+      let data = {};
+      try { data = JSON.parse(xhr.responseText); } catch (_) { /* handled below */ }
+      if (!data.ok) return finish(data.error || 'Upload failed. Please try again.');
+      finish();
+      form.reset();
+      render(data.job);
+    };
+    xhr.onerror = () => finish('Network error. Please check your connection and try again.');
+    xhr.open('POST', window.location.pathname);
+    xhr.send(new FormData(form));
+  });
+})();
+</script>
+{% endblock %}

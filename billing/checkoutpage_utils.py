@@ -39,17 +39,18 @@ class CheckoutPageError(Exception):
 # ── Configuration ────────────────────────────────────────────────────────────
 
 def page_urls() -> dict:
-    """{tier name: hosted page URL} for the tiers that have a page configured."""
+    """{tier name: hosted page URL} for the packages on sale that have a page configured."""
     return {name: url for name, url in settings.CHECKOUTPAGE_PAGE_URLS.items() if url}
 
 
 def checkoutpage_enabled() -> bool:
-    """True when the API key, webhook secret and at least one tier page are set."""
-    return bool(
-        settings.CHECKOUTPAGE_API_KEY
-        and settings.CHECKOUTPAGE_WEBHOOK_SECRET
-        and page_urls()
-    )
+    """
+    True when the API key and webhook secret are set.
+
+    Deliberately ignores missing page URLs: a package without a page is simply
+    not sold by card, rather than silently falling back to Stripe.
+    """
+    return bool(settings.CHECKOUTPAGE_API_KEY and settings.CHECKOUTPAGE_WEBHOOK_SECRET)
 
 
 def _slug(url: str) -> str:
@@ -58,11 +59,12 @@ def _slug(url: str) -> str:
 
 
 def tier_name_for_page(page_slug: str) -> str | None:
-    """Map the slug of the page a payment was made on back to a pricing tier name."""
+    """Map the slug of the page a payment was made on to its package, on sale or withdrawn."""
     page_slug = (page_slug or '').lower()
     if not page_slug:
         return None
-    for name, url in page_urls().items():
+    legacy = {n: u for n, u in settings.CHECKOUTPAGE_LEGACY_PAGE_URLS.items() if u}
+    for name, url in [*page_urls().items(), *legacy.items()]:
         if _slug(url) == page_slug:
             return name
     return None

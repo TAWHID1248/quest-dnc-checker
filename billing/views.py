@@ -17,10 +17,12 @@ from .checkoutpage_utils import (
     CheckoutPageError,
     build_checkout_url,
     checkoutpage_enabled,
+    page_urls,
     retrieve_payment,
     verify_webhook_signature,
 )
 from .models import Invoice, Payment
+from .packages import PRICING_TIERS, get_tier
 from .pdf import render_invoice_pdf
 from .services import fulfil_checkout_session, fulfil_checkoutpage_payment
 from .stripe_utils import (
@@ -32,64 +34,7 @@ from .stripe_utils import (
 
 logger = logging.getLogger(__name__)
 
-# ── Pricing tiers ────────────────────────────────────────────────────────────
-
-PRICING_TIERS = [
-    {
-        'name': 'Starter',
-        'price': 25,
-        'credits': 100_000,
-        'credits_display': '100,000',
-        'per_k': '$0.25',
-        'highlighted': False,
-        'features': [
-            'Federal DNC Scrubbing',
-            'State DNC Scrubbing',
-            'CSV & TXT Upload',
-            'Downloadable Results',
-            'Email Support',
-        ],
-    },
-    {
-        'name': 'Professional',
-        'price': 65,
-        'credits': 250_000,
-        'credits_display': '250,000',
-        'per_k': '$0.26',
-        'highlighted': True,
-        'features': [
-            'Federal DNC Scrubbing',
-            'State DNC Scrubbing',
-            'CSV & TXT Upload',
-            'Downloadable Results',
-            'Priority Email Support',
-            'Bulk Processing',
-        ],
-    },
-    {
-        'name': 'Enterprise',
-        'price': 120,
-        'credits': 1_000_000,
-        'credits_display': '1,000,000',
-        'per_k': '$0.12',
-        'highlighted': False,
-        'features': [
-            'Federal DNC Scrubbing',
-            'State DNC Scrubbing',
-            'CSV & TXT Upload',
-            'Downloadable Results',
-            'Dedicated Support',
-            'API Access (coming soon)',
-            'Volume Discounts',
-        ],
-    },
-]
-
 # ── Billing home ─────────────────────────────────────────────────────────────
-
-def _get_tier(name):
-    return next((t for t in PRICING_TIERS if t['name'] == name), None)
-
 
 @login_required
 def billing_home(request):
@@ -98,10 +43,16 @@ def billing_home(request):
         .select_related('invoice')
         .order_by('-created_at')[:10]
     )
+    # Checkout Page needs a hosted page per package; Stripe can sell any of them.
+    if checkoutpage_enabled():
+        by_card = set(page_urls())
+    else:
+        by_card = {t['name'] for t in PRICING_TIERS} if stripe_enabled() else set()
+    tiers = [{**t, 'card': t['name'] in by_card} for t in PRICING_TIERS]
     return render(request, 'billing/home.html', {
-        'tiers': PRICING_TIERS,
+        'tiers': tiers,
         'recent_payments': recent_payments,
-        'card_enabled': checkoutpage_enabled() or stripe_enabled(),
+        'card_enabled': any(t['card'] for t in tiers),
     })
 
 
@@ -143,7 +94,7 @@ def create_checkout(request):
     Checkout Page is used when it is configured; otherwise this falls back to
     a Stripe hosted Checkout Session.
     """
-    tier = _get_tier(request.POST.get('tier', ''))
+    tier = get_tier(request.POST.get('tier', ''))
     if tier is None:
         return HttpResponseBadRequest('Unknown pricing tier')
 

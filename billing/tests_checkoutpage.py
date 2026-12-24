@@ -28,10 +28,11 @@ CP_SETTINGS = dict(
     CHECKOUTPAGE_API_KEY='cp_key',
     CHECKOUTPAGE_WEBHOOK_SECRET=SECRET,
     CHECKOUTPAGE_PAGE_URLS={
-        'Starter': 'https://checkdnc.checkoutpage.com/starter',
-        'Professional': 'https://checkdnc.checkoutpage.com/professional/',
-        'Enterprise': '',
+        'Basic': 'https://checkdnc.checkoutpage.com/basic',
+        'Plus': 'https://checkdnc.checkoutpage.com/plus/',
+        'Business': '',
     },
+    CHECKOUTPAGE_LEGACY_PAGE_URLS={'Starter': 'https://checkdnc.checkoutpage.com/starter'},
     CHECKOUTPAGE_ALLOW_TEST_PAYMENTS=False,
     CELERY_TASK_ALWAYS_EAGER=True,
 )
@@ -47,7 +48,7 @@ def _payment(user=None, **overrides):
         'amount': 1000,
         'amountPaid': 1000,
         'quantity': 1,
-        'pageSlug': 'starter',
+        'pageSlug': 'basic',
         'customerEmail': 'someone-else@example.com',
         'stripePaymentIntentId': 'pi_cp_1',
         'queryParameters': {'ref': make_ref(user)} if user else {},
@@ -62,15 +63,15 @@ class UtilsTests(TestCase):
         self.user = User.objects.create_user(email='buyer+x@example.com', password='x', name='Buyer')
 
     def test_checkout_url_carries_signed_ref_and_email(self):
-        url = build_checkout_url(self.user, {'name': 'Starter'})
+        url = build_checkout_url(self.user, {'name': 'Basic'})
         parts = urlsplit(url)
         query = parse_qs(parts.query)
-        self.assertEqual(parts.netloc + parts.path, 'checkdnc.checkoutpage.com/starter')
+        self.assertEqual(parts.netloc + parts.path, 'checkdnc.checkoutpage.com/basic')
         self.assertEqual(query['customer_email'], ['buyer+x@example.com'])
         self.assertEqual(read_ref(query['ref'][0]), self.user.pk)
 
     def test_tier_without_page_has_no_url(self):
-        self.assertIsNone(build_checkout_url(self.user, {'name': 'Enterprise'}))
+        self.assertIsNone(build_checkout_url(self.user, {'name': 'Business'}))
 
     def test_forged_ref_rejected(self):
         self.assertIsNone(read_ref(make_ref(self.user)[:-2] + 'xx'))
@@ -127,7 +128,7 @@ class FulfilmentTests(TestCase):
         p1, task = self._fulfil(_payment(self.user))
         p2, _ = self._fulfil(_payment(self.user))            # webhook retry
         self.assertEqual(p1.pk, p2.pk)
-        self.assertEqual(self.user.credits, 100_500)
+        self.assertEqual(self.user.credits, 250_500)
         self.assertEqual(Payment.objects.count(), 1)
         self.assertEqual(p1.amount, Decimal('10.00'))
         self.assertEqual(p1.provider, 'checkoutpage')
@@ -137,19 +138,19 @@ class FulfilmentTests(TestCase):
         self.assertEqual(CreditTransaction.objects.filter(type='purchase').count(), 1)
         inv = Invoice.objects.get()
         self.assertEqual(inv.payment_id, p1.pk)
-        self.assertIn('Starter plan', inv.notes)
+        self.assertIn('Basic plan', inv.notes)
         task.delay.assert_called_once_with(inv.pk)
 
     def test_credits_come_from_the_page_not_the_amount(self):
-        payment = _payment(self.user, pageSlug='professional', amount=2000, amountPaid=1600)
+        payment = _payment(self.user, pageSlug='plus', amount=2000, amountPaid=1600)
         p, _ = self._fulfil(payment)
-        self.assertEqual(p.credits, 250_000)
+        self.assertEqual(p.credits, 480_000)
         self.assertEqual(p.amount, Decimal('16.00'))          # coupon applied
 
     def test_falls_back_to_customer_email(self):
         p, _ = self._fulfil(_payment(customerEmail='Buyer@Example.com'))
         self.assertEqual(p.user, self.user)
-        self.assertEqual(self.user.credits, 100_500)
+        self.assertEqual(self.user.credits, 250_500)
 
     def test_ref_wins_over_customer_email(self):
         other = User.objects.create_user(email='other@example.com', password='x', name='Other')
@@ -179,7 +180,7 @@ class FulfilmentTests(TestCase):
     def test_test_payment_allowed_when_enabled(self):
         p, _ = self._fulfil(_payment(self.user, livemode=False))
         self.assertIsNotNone(p)
-        self.assertEqual(self.user.credits, 100_500)
+        self.assertEqual(self.user.credits, 250_500)
 
 
 @override_settings(**CP_SETTINGS)
@@ -199,15 +200,15 @@ class ViewTests(TestCase):
 
     def test_create_checkout_redirects_to_checkout_page_not_stripe(self):
         with mock.patch('billing.views.create_checkout_session') as stripe_create:
-            r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Professional'})
+            r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Plus'})
         stripe_create.assert_not_called()
         self.assertEqual(r.status_code, 302)
         parts = urlsplit(r['Location'])
-        self.assertEqual(parts.netloc + parts.path, 'checkdnc.checkoutpage.com/professional/')
+        self.assertEqual(parts.netloc + parts.path, 'checkdnc.checkoutpage.com/plus/')
         self.assertEqual(read_ref(parse_qs(parts.query)['ref'][0]), self.user.pk)
 
     def test_create_checkout_for_tier_without_page(self):
-        r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Enterprise'}, follow=True)
+        r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Business'}, follow=True)
         self.assertRedirects(r, reverse('billing:home'))
         self.assertContains(r, 'not available right now')
 
@@ -219,7 +220,7 @@ class ViewTests(TestCase):
         with mock.patch('billing.services.send_invoice_email_task'):
             fulfil_checkoutpage_payment(_payment(self.user))
         r = self.client.get(reverse('billing:checkout_success') + '?ref=abc', follow=True)
-        self.assertContains(r, '100,000 credits added')
+        self.assertContains(r, '250,000 credits added')
 
     def test_success_page_before_webhook(self):
         r = self.client.get(reverse('billing:checkout_success'), follow=True)
@@ -249,12 +250,12 @@ class WebhookTests(TestCase):
         api_payment = _payment(self.user)
         with mock.patch('billing.views.retrieve_payment', return_value=api_payment) as retrieve, \
              mock.patch('billing.services.send_invoice_email_task'):
-            r1 = self._post(self._event(pageSlug='professional'))
+            r1 = self._post(self._event(pageSlug='plus'))
             r2 = self._post(self._event())                       # retry
         self.assertEqual((r1.status_code, r2.status_code), (200, 200))
         retrieve.assert_called_with(PAYMENT_ID)
         self.user.refresh_from_db()
-        self.assertEqual(self.user.credits, 100_000)
+        self.assertEqual(self.user.credits, 250_000)
         self.assertEqual(Payment.objects.count(), 1)
 
     def test_bad_signature_rejected(self):
@@ -294,3 +295,35 @@ class WebhookTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.user.refresh_from_db()
         self.assertEqual(self.user.credits, 0)
+
+
+@override_settings(**CP_SETTINGS)
+class PackageChangeTests(TestCase):
+    """Old hosted pages still charge old prices, so they must never grant new amounts."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(email='buyer@example.com', password='x', name='Buyer')
+        self.client.force_login(self.user)
+
+    def test_late_payment_on_a_withdrawn_page_grants_the_old_amount(self):
+        with mock.patch('billing.services.send_invoice_email_task'):
+            p = fulfil_checkoutpage_payment(_payment(self.user, pageSlug='starter', amountPaid=2500))
+        self.assertEqual((p.credits, p.amount), (100_000, 25))
+
+    def test_withdrawn_package_cannot_be_bought(self):
+        self.assertIsNone(build_checkout_url(self.user, {'name': 'Starter'}))
+        r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Starter'})
+        self.assertEqual(r.status_code, 400)
+
+    def test_card_is_offered_only_where_a_page_exists(self):
+        r = self.client.get(reverse('billing:home'))
+        self.assertEqual({t['name']: t['card'] for t in r.context['tiers']},
+                         {'Basic': True, 'Plus': True, 'Pro': False, 'Business': False})
+        self.assertNotContains(r, 'Starter')
+
+    @override_settings(CHECKOUTPAGE_PAGE_URLS={}, STRIPE_PUBLISHABLE_KEY='pk', STRIPE_SECRET_KEY='sk')
+    def test_no_pages_yet_does_not_fall_back_to_stripe(self):
+        self.assertFalse(self.client.get(reverse('billing:home')).context['card_enabled'])
+        with mock.patch('billing.views.create_checkout_session') as stripe_create:
+            self.client.post(reverse('billing:create_checkout'), {'tier': 'Basic'})
+        stripe_create.assert_not_called()

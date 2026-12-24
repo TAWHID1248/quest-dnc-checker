@@ -57,7 +57,7 @@ def create_checkout_session(user, tier: dict, success_url: str, cancel_url: str)
     """
     Create a hosted Checkout Session for a one-off credit purchase.
 
-    `tier` is one of billing.views.PRICING_TIERS. The user id, tier name and
+    `tier` is one of billing.packages.PRICING_TIERS. The user id, tier name and
     credit amount are stored in metadata so the webhook can grant credits
     without trusting anything sent from the browser.
     """
@@ -79,7 +79,7 @@ def create_checkout_session(user, tier: dict, success_url: str, cancel_url: str)
                 'unit_amount': int(tier['price']) * 100,   # cents
                 'product_data': {
                     'name': f"CheckDNC {tier['name']} plan",
-                    'description': f"{tier['credits_display']} DNC scrubbing credits",
+                    'description': f"{tier['credits_display']} CheckDNC credits",
                     # SaaS - business use. Required by Managed Payments and
                     # used by Stripe Tax; harmless on accounts without either.
                     'tax_code': 'txcd_10103001',

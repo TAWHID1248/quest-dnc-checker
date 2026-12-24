@@ -198,7 +198,7 @@ class Invoice(models.Model):
         if self.notes:
             return self.notes
         if self.is_paid_purchase:
-            return 'DNC scrubbing credits'
+            return 'CheckDNC credits'
         return 'Credits added by CheckDNC support'
 
     @property

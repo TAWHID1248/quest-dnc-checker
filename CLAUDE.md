@@ -243,11 +243,14 @@ Tests: `billing/tests_credits.py` (the concurrency tests need PostgreSQL), `scru
 
 ## Billing
 
-- Credit tiers: Starter $25→100K, Professional $65→250K, Enterprise $120→1M
-  (defined in `PRICING_TIERS`, `billing/views.py`)
+- Packages (`PRICING_TIERS`, `billing/packages.py`): Basic $20→250K, Plus $35→480K (450K + 30K bonus),
+  Pro $50→700K (650K + 50K), Business $100→1.325M (1.25M + 75K). Changing a price or credit amount
+  needs a new package name and a new hosted page. The withdrawn $25/$65/$120 packages stay in
+  `LEGACY_TIERS` so late payments on their pages still grant the old amounts.
 - **Card (Checkout Page — primary):** used whenever `CHECKOUTPAGE_API_KEY`,
-  `CHECKOUTPAGE_WEBHOOK_SECRET` and at least one `CHECKOUTPAGE_URL_<TIER>` are set; it then takes
-  over the "Pay with Card" button from Stripe. One hosted page per tier.
+  `CHECKOUTPAGE_WEBHOOK_SECRET` are set; it then takes over the "Pay with Card" button from
+  Stripe. One hosted page per package (`CHECKOUTPAGE_URL_<PACKAGE>`); one without a page shows only
+  the WhatsApp option.
   - `create_checkout` redirects to the tier's page with `?ref=<signed user id>&customer_email=`
     (`checkoutpage_utils.build_checkout_url`). Checkout Page stores query parameters on the payment.
   - Webhook `POST /billing/webhook/checkoutpage/` (event `payment.paid`, HMAC-SHA256 of the raw

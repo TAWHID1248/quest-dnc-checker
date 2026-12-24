@@ -12,10 +12,11 @@
   .tier-card.featured { border-color:#3b82f6; background:linear-gradient(180deg,rgba(59,130,246,.07) 0%,#0d1117 60%); }
   .tier-badge { position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:#3b82f6; color:#fff; font-size:.72rem; font-weight:700; padding:.25rem .85rem; border-radius:20px; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
   .tier-name   { font-size:1rem; font-weight:700; color:#e6edf3; }
-  .tier-price  { font-size:2.6rem; font-weight:800; color:#e6edf3; line-height:1; }
+  .tier-price  { font-size:2.1rem; font-weight:800; color:#e6edf3; line-height:1; }
   .tier-price sup { font-size:1.2rem; font-weight:600; vertical-align:super; }
   .tier-price-unit { font-size:1rem; font-weight:600; color:#8b949e; }
   .tier-credits { font-size:1.1rem; font-weight:700; color:#e6edf3; margin-top:.35rem; }
+  .tier-bonus   { min-height:1.3rem; margin-top:.2rem; font-size:.8rem; font-weight:600; color:#d29922; }
   .tier-per-k   { font-size:.78rem; color:#3fb950; font-weight:600; }
   .tier-features { list-style:none; padding:0; margin:1.5rem 0; }
   .tier-features li { padding:.4rem 0; font-size:.875rem; color:#8b949e; display:flex; align-items:center; gap:.6rem; border-bottom:1px solid #161b22; }
@@ -72,16 +73,18 @@
 <!-- ── Pricing tiers ──────────────────────────────────────── -->
 <div class="row g-4 mb-5">
   {% for tier in tiers %}
-  <div class="col-md-4">
+  <div class="col-md-6 col-xl-3">
     <div class="tier-card {% if tier.highlighted %}featured{% endif %}">
       {% if tier.highlighted %}
         <div class="tier-badge"><i class="bi bi-star-fill me-1"></i>Most Popular</div>
       {% endif %}
       <div class="mb-3">
         <div class="tier-name mb-1">{{ tier.name }}</div>
-        <div class="tier-price">{{ tier.credits_display }} <span class="tier-price-unit">credits</span></div>
+        <div class="tier-price">{{ tier.credits_display }}</div>
+        <div class="tier-price-unit">credits</div>
+        <div class="tier-bonus">{% if tier.credits_breakdown %}<i class="bi bi-gift me-1"></i>{{ tier.credits_breakdown }}{% endif %}</div>
         <div class="tier-credits">${{ tier.price }}</div>
-        <div class="tier-per-k">{{ tier.per_k }} per 1,000 numbers</div>
+        <div class="tier-per-k">{{ tier.per_k }} per 1,000 credits</div>
       </div>
       <ul class="tier-features">
         {% for f in tier.features %}
@@ -93,6 +96,8 @@
         data-tier="{{ tier.name }}"
         data-price="{{ tier.price }}"
         data-credits="{{ tier.credits_display }}"
+        data-breakdown="{{ tier.credits_breakdown }}"
+        data-card="{{ tier.card|yesno:'1,0' }}"
         onclick="openPurchaseModal(this)"
         type="button"
       >
@@ -180,6 +185,7 @@
           <div id="modal-tier-name" style="font-size:.78rem;color:#6e7681;text-transform:uppercase;letter-spacing:.06em;font-weight:600;"></div>
           <div id="modal-credits"   style="font-size:2rem;font-weight:800;color:#e6edf3;line-height:1.1;margin-top:.2rem;"></div>
           <div style="color:#6e7681;font-size:.78rem;">credits</div>
+          <div id="modal-breakdown" style="color:#d29922;font-size:.8rem;font-weight:600;"></div>
           <div id="modal-price"     style="font-size:1.2rem;font-weight:700;color:#3fb950;margin-top:.25rem;"></div>
         </div>
 
@@ -206,7 +212,7 @@
           <span class="soon-badge">Coming soon</span>
         </div>
 
-        {% if card_enabled %}<div class="pay-divider">or pay manually</div>{% endif %}
+        {% if card_enabled %}<div class="pay-divider" id="card-divider">or pay manually</div>{% endif %}
 
         <!-- ── Contact us (WhatsApp) ─────────────── -->
         <a id="wa-chat-btn" class="btn btn-whatsapp w-100 fw-semibold py-2" href="#" target="_blank" rel="noopener">
@@ -243,6 +249,14 @@
     document.getElementById('modal-price').textContent     = '$' + tier.price;
     var tierInput = document.getElementById('checkout-tier');
     if (tierInput) tierInput.value = tier.name;
+    document.getElementById('modal-breakdown').textContent = btn.getAttribute('data-breakdown');
+
+    /* Card is offered only for packages that have a checkout page */
+    var byCard = btn.getAttribute('data-card') === '1';
+    ['card-checkout-form', 'card-divider'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.style.display = byCard ? '' : 'none';
+    });
 
     var msg = 'Hi! I want to buy the ' + tier.name + ' plan (' + tier.credits +
               ' credits) for $' + tier.price + '. My account email: ' + USER_EMAIL;

@@ -10,6 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import CreditTransaction, Invoice, Payment
+from .packages import LEGACY_TIERS, PRICING_TIERS, invoice_note
 from .services import fulfil_checkout_session
 
 User = get_user_model()
@@ -85,12 +86,12 @@ class ViewTests(TestCase):
     def test_create_checkout_redirects_to_stripe(self):
         fake = mock.Mock(url='https://checkout.stripe.com/c/pay/cs_test_123')
         with mock.patch('billing.views.create_checkout_session', return_value=fake) as create:
-            r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Professional'})
+            r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Plus'})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(r['Location'], fake.url)
         args = create.call_args.args
         self.assertEqual(args[0], self.user)
-        self.assertEqual(args[1]['credits'], 250_000)
+        self.assertEqual(args[1]['credits'], 480_000)
         self.assertIn('/billing/checkout/success/?session_id={CHECKOUT_SESSION_ID}', args[2])
         self.assertIn('/billing/checkout/cancel/', args[3])
 
@@ -131,7 +132,7 @@ class ViewTests(TestCase):
 
     def test_anonymous_redirected_to_login(self):
         self.client.logout()
-        r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Starter'})
+        r = self.client.post(reverse('billing:create_checkout'), {'tier': 'Basic'})
         self.assertEqual(r.status_code, 302)
         self.assertIn('/accounts/login/', r['Location'])
 
@@ -254,3 +255,24 @@ class InvoiceDownloadTests(TestCase):
         self.assertEqual(msg.attachments[0][0], self.invoice.pdf_filename)
         self.assertEqual(msg.attachments[0][2], 'application/pdf')
         self.assertIn(reverse('billing:invoice_pdf', args=[self.invoice.invoice_number]), msg.body)
+
+
+class PackageTests(TestCase):
+    def test_prices_and_credits(self):
+        self.assertEqual([(t['price'], t['base_credits'], t['bonus_credits'], t['credits']) for t in PRICING_TIERS], [
+            (20, 250_000, 0, 250_000),
+            (35, 450_000, 30_000, 480_000),
+            (50, 650_000, 50_000, 700_000),
+            (100, 1_250_000, 75_000, 1_325_000),
+        ])
+
+    def test_names_are_not_reused(self):
+        names = [t['name'] for t in PRICING_TIERS + LEGACY_TIERS]
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_invoice_note_shows_the_bonus(self):
+        self.assertEqual(invoice_note('Basic', 250_000), 'Basic plan — 250,000 credits')
+        self.assertEqual(invoice_note('Plus', 480_000), 'Plus plan — 450,000 + 30,000 bonus credits')
+        self.assertEqual(invoice_note('Plus', 960_000), 'Plus plan — 900,000 + 60,000 bonus credits')
+        self.assertEqual(invoice_note('Starter', 100_000), 'Starter plan — 100,000 credits')
+        self.assertEqual(invoice_note('', 5), '5 credits')

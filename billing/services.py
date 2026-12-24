@@ -19,6 +19,7 @@ from django.db import IntegrityError, transaction
 from .checkoutpage_utils import REF_PARAM, read_ref, tier_name_for_page
 from .credits import add_credits
 from .models import CreditTransaction, Invoice, Payment
+from .packages import get_paid_tier, invoice_note
 from .tasks import send_invoice_email_task
 
 logger = logging.getLogger(__name__)
@@ -98,8 +99,6 @@ def fulfil_checkoutpage_payment(payment: dict) -> Payment | None:
     Returns the Payment (new or pre-existing), or None if the payment cannot
     be fulfilled. Idempotent on the Checkout Page payment id.
     """
-    from .views import PRICING_TIERS            # avoid a circular import at load time
-
     cp_id = payment.get('id') or ''
     if not cp_id:
         logger.error("Checkout Page payment without an id; skipping")
@@ -124,7 +123,7 @@ def fulfil_checkoutpage_payment(payment: dict) -> Payment | None:
         return None
 
     tier_name = tier_name_for_page(payment.get('pageSlug'))
-    tier = next((t for t in PRICING_TIERS if t['name'] == tier_name), None)
+    tier = get_paid_tier(tier_name)
     if tier is None:
         logger.error("Checkout Page payment %s: page %r is not mapped to a pricing tier",
                      cp_id, payment.get('pageSlug'))
@@ -195,7 +194,7 @@ def _record_purchase(*, user, amount, credits, tier_name, provider,
                 payment=payment,
                 credits=credits,
                 amount=amount,
-                notes=f"{tier_name} plan — {credits:,} DNC scrubbing credits".strip(' —'),
+                notes=invoice_note(tier_name, credits),
             )
     except IntegrityError:
         # Two deliveries raced (webhook retry / success page); the other one won.

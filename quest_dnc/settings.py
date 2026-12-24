@@ -245,6 +245,14 @@ STRIPE_WEBHOOK_SECRET  = config('STRIPE_WEBHOOK_SECRET', default='')
 CHECKOUTPAGE_API_KEY        = config('CHECKOUTPAGE_API_KEY', default='')
 CHECKOUTPAGE_WEBHOOK_SECRET = config('CHECKOUTPAGE_WEBHOOK_SECRET', default='')
 CHECKOUTPAGE_PAGE_URLS = {
+    'Basic':    config('CHECKOUTPAGE_URL_BASIC', default=''),       # $20
+    'Plus':     config('CHECKOUTPAGE_URL_PLUS', default=''),        # $35
+    'Pro':      config('CHECKOUTPAGE_URL_PRO', default=''),         # $50
+    'Business': config('CHECKOUTPAGE_URL_BUSINESS', default=''),    # $100
+}
+# Pages of the withdrawn $25 / $65 / $120 packages. Never linked to; kept so a
+# late payment on one still gets its credits. Page addresses must stay unique.
+CHECKOUTPAGE_LEGACY_PAGE_URLS = {
     'Starter':      config('CHECKOUTPAGE_URL_STARTER', default=''),
     'Professional': config('CHECKOUTPAGE_URL_PROFESSIONAL', default=''),
     'Enterprise':   config('CHECKOUTPAGE_URL_ENTERPRISE', default=''),

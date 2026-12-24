@@ -13,6 +13,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from billing.credits import held_credits
+
 from .models import ScrubJob
 
 logger = logging.getLogger(__name__)
@@ -29,7 +31,10 @@ def scrubber_home(request):
     if request.method == 'POST':
         return _handle_upload(request, recent_jobs)
 
-    return render(request, 'scrubber/home.html', {'recent_jobs': recent_jobs})
+    return render(request, 'scrubber/home.html', {
+        'recent_jobs': recent_jobs,
+        'held_credits': held_credits(request.user),
+    })
 
 
 @login_required
@@ -44,6 +49,7 @@ def job_status(request, job_id):
         'clean':           job.clean,
         'dnc':             job.dnc,
         'state_dnc':       job.state_dnc,
+        'unverified':      job.unverified,
         'processed_count': job.processed_count,
         'error_message':   job.error_message,
         'result_url':      reverse('scrubber:download_result', args=[job.job_id]) if job.result_file else None,
@@ -123,10 +129,11 @@ def job_control(request, job_id):
             return _err('Job cannot be cancelled in its current state.')
         if job.status == ScrubJob.Status.PAUSED:
             # Already stopped — cancel immediately without waiting for a task
+            from .services import close_job
             from .tasks import _delete_partial
+            if not close_job(job, ScrubJob.Status.CANCELLED, only_from=(ScrubJob.Status.PAUSED,)):
+                return _err('Job was just resumed — please cancel it again.')
             _delete_partial(job)
-            job.status = ScrubJob.Status.CANCELLED
-            job.save(update_fields=['status'])
         else:
             try:
                 cache.set(f'scrub_ctrl_{job.pk}', 'cancel', timeout=3600)
@@ -213,7 +220,7 @@ def _handle_upload(request, recent_jobs):
     # ── Credit quick-check (non-atomic, just for fast feedback) ──────────
     if request.user.credits <= 0:
         return _error(
-            'You have no credits remaining. '
+            'You have no credits available. '
             '<a href="#" class="alert-link" onclick="openWhatsAppPopup();return false;">'
             'Contact us on WhatsApp</a> to buy credits.'
         )

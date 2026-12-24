@@ -6,17 +6,20 @@ Pipeline
 1.  Load ScrubJob → mark PROCESSING
 2.  Parse uploaded file (CSV/TXT/XLSX) keeping full rows; on resume also
     load remaining numbers from the partial file
-3.  Credit pre-flight check
+3.  Hold the most credits the job can cost (every number clean)
 4.  Start a background monitor thread that polls Redis every 300 ms for
     pause / cancel signals and sets a threading.Event immediately
 5.  Process in chunks of CONTROL_CHECK_SIZE; _check_one skips new calls
     as soon as the stop_event is set, so queued calls halt within one
     API-call latency (~100 ms) of the user clicking pause
 6.  Write clean and DNC result files (CSV or XLSX, all original columns
-    kept, plus a dnc_status column: 'Clean' / 'Do Not Call')
-7.  Persist final counts + COMPLETED
-8.  Deduct credits atomically + create CreditTransaction record
-9.  Send completion email
+    kept, plus a dnc_status column: 'Clean' / 'Do Not Call' /
+    'Unverified'; unverified rows go in the DNC file)
+7.  In one transaction: charge the clean numbers, return the rest of the
+    hold, and mark the job COMPLETED with its results
+8.  Send completion email
+
+Failed and cancelled jobs get their whole hold back; a paused job keeps it.
 
 Pause / Resume / Cancel
 -----------------------
@@ -24,7 +27,7 @@ Pause / Resume / Cancel
 - Monitor thread sets a threading.Event within 300 ms of the key appearing
 - dnc.run_checks receives the event; _check_one returns None (skip) when set
 - BatchResult.unchecked holds numbers not sent to the API yet
-- On pause: partial file = {clean, dnc, remaining} (unchecked + subsequent)
+- On pause: partial file = {clean, dnc, unverified, remaining} (unchecked + subsequent)
 - On cancel: mark CANCELLED, delete partial file
 - On resume: load remaining from partial file; the upload is re-parsed only
   to recover the original row data for the result files
@@ -47,12 +50,13 @@ from celery import shared_task
 from django.conf import settings
 from django.core.cache import cache
 from django.core.files.base import ContentFile
-from django.db import transaction
+from django.utils import timezone
 
-from billing.models import CreditTransaction
+from billing.credits import Service, final_cost, hold_credits, max_cost
 from .dnc import run_checks
 from .models import ScrubJob
 from .phone import ParsedFile, cell_text, format_number, is_excel, parse_file
+from .services import OPEN_STATUSES, close_job, complete_job
 
 logger = logging.getLogger(__name__)
 
@@ -92,12 +96,14 @@ def _save_partial(
     job: ScrubJob,
     all_clean: list,
     all_dnc: list,
+    all_unverified: list,
     remaining: list,
 ) -> None:
     """Serialise accumulated results + remaining work to storage."""
     payload = json.dumps({
         'clean':     all_clean,
         'dnc':       all_dnc,
+        'unverified': all_unverified,
         'remaining': remaining,
     }).encode('utf-8')
 
@@ -118,18 +124,18 @@ def _save_partial(
     )
 
 
-def _load_partial(job: ScrubJob) -> tuple[list, list, list]:
-    """Load partial file. Returns (clean, dnc, remaining)."""
+def _load_partial(job: ScrubJob) -> tuple[list, list, list, list] | None:
+    """Load partial file: (clean, dnc, unverified, remaining), or None if unusable."""
     if not job.partial_data_file:
-        return [], [], []
+        return None
     try:
         job.partial_data_file.open('rb')
         data = json.loads(job.partial_data_file.read())
         job.partial_data_file.close()
-        return data.get('clean', []), data.get('dnc', []), data.get('remaining', [])
+        return data['clean'], data['dnc'], data.get('unverified', []), data['remaining']
     except Exception as exc:
         logger.warning("Could not load partial data for job %s: %s", job.job_id, exc)
-        return [], [], []
+        return None
 
 
 def _delete_partial(job: ScrubJob) -> None:
@@ -158,9 +164,9 @@ def _job_error_guard(job: ScrubJob):
         msg = f"{type(exc).__name__}: {exc}"
         logger.exception("ScrubJob %s failed: %s", job.job_id, msg)
         try:
-            _set_status(job, ScrubJob.Status.FAILED, error_message=msg)
+            close_job(job, ScrubJob.Status.FAILED, msg)
         except Exception:
-            pass
+            logger.exception("Could not mark job %s failed or return its credits", job.job_id)
         raise
 
 
@@ -215,14 +221,15 @@ def _build_xlsx(header: list, rows: list) -> bytes:
 STATUS_COLUMN = 'dnc_status'
 STATUS_CLEAN   = 'Clean'
 STATUS_DNC     = 'Do Not Call'
+STATUS_UNVERIFIED = 'Unverified'
 
 
 def _build_result_file(
-    parsed: ParsedFile, numbers: list, excel: bool, status: str,
+    parsed: ParsedFile, groups: list[tuple[list, str]], excel: bool,
 ) -> tuple[str, bytes]:
     """
-    Build a result file containing every original column for each number,
-    plus a trailing ``dnc_status`` column ('Clean' or 'Do Not Call').
+    Build a result file from (numbers, status) groups: every original column
+    for each number, plus a trailing ``dnc_status`` column with the status.
 
     Returns (extension, bytes). Excel uploads get an .xlsx back, everything
     else gets a UTF-8 (BOM) CSV.
@@ -231,21 +238,26 @@ def _build_result_file(
     width = len(base_header)
     header = base_header + [STATUS_COLUMN]
     rows = []
-    for row in _rows_for(parsed, numbers):
-        row = row[:width] + [''] * (width - len(row))   # align status column
-        rows.append(row + [status])
+    for numbers, status in groups:
+        for row in _rows_for(parsed, numbers):
+            row = row[:width] + [''] * (width - len(row))   # align status column
+            rows.append(row + [status])
     if excel:
         return '.xlsx', _build_xlsx(header, rows)
     return '.csv', _build_csv(header, rows)
 
 
-def _send_completion_email(job: ScrubJob) -> None:
+def _send_completion_email(job: ScrubJob, cost: int) -> None:
     from django.conf import settings as django_settings
     from django.core.mail import send_mail
 
     user = job.user
     clean_rate = round((job.clean / job.total * 100), 1) if job.total else 0
     subject = f"DNC Scrub Complete — {job.job_id}"
+    unverified = (
+        f"  Unverified:     {job.unverified:,} (lookup failed; not charged, listed in the DNC file)\n"
+        if job.unverified else ''
+    )
     body = (
         f"Hello {user.display_name},\n\n"
         f"Your DNC scrub job {job.job_id} has completed successfully.\n\n"
@@ -254,7 +266,9 @@ def _send_completion_email(job: ScrubJob) -> None:
         f"  File:           {job.filename}\n"
         f"  Total numbers:  {job.total:,}\n"
         f"  Clean:          {job.clean:,} ({clean_rate}%)\n"
-        f"  DNC:            {job.dnc:,}\n\n"
+        f"  DNC:            {job.dnc:,}\n"
+        f"{unverified}"
+        f"  Credits used:   {cost:,} (clean numbers only)\n\n"
         f"Log in to download your results:\n"
         f"https://app.checkdnc.net/scrubber/\n\n"
         f"— The CheckDNC Team"
@@ -268,34 +282,7 @@ def _send_completion_email(job: ScrubJob) -> None:
     logger.info("Sent completion email for job %s to %s", job.job_id, user.email)
 
 
-def _deduct_credits(job: ScrubJob, amount: int) -> None:
-    from django.contrib.auth import get_user_model
-    User = get_user_model()
-
-    with transaction.atomic():
-        user = User.objects.select_for_update().get(pk=job.user_id)
-        if user.credits < amount:
-            raise InsufficientCreditsError(
-                f"Insufficient credits: need {amount}, have {user.credits}"
-            )
-        user.credits -= amount
-        user.save(update_fields=['credits'])
-
-    CreditTransaction.objects.create(
-        user_id=job.user_id,
-        type=CreditTransaction.Type.USAGE,
-        amount=-amount,
-        price=0,
-        scrub_job=job,
-    )
-    logger.info("Deducted %d credits from user %s for job %s", amount, job.user_id, job.job_id)
-
-
 # ── Custom exceptions ─────────────────────────────────────────────────────────
-
-class InsufficientCreditsError(Exception):
-    pass
-
 
 class NoValidNumbersError(Exception):
     pass
@@ -320,7 +307,16 @@ def run_scrub_job(job_id: int) -> dict:
     with _job_error_guard(job):
 
         # ── 1. Mark processing ──────────────────────────────────────
-        _set_status(job, ScrubJob.Status.PROCESSING)
+        # Skip jobs that already ended: cancelled while queued, or a finished
+        # job whose Celery message was delivered a second time.
+        claimed = ScrubJob.objects.filter(pk=job.pk, status__in=OPEN_STATUSES).update(
+            status=ScrubJob.Status.PROCESSING, updated_at=timezone.now(),
+        )
+        if not claimed:
+            job.refresh_from_db()
+            logger.info("Job %s is already %s; skipping", job.job_id, job.status)
+            return {'job_id': job.job_id, 'status': job.status}
+        job.status = ScrubJob.Status.PROCESSING
 
         # ── 2. Get the list of numbers to process ───────────────────
         # The upload is always re-parsed (also on resume) so every result row
@@ -339,8 +335,9 @@ def run_scrub_job(job_id: int) -> dict:
             parsed.invalid, parsed.duplicates,
         )
 
-        if is_resume and job.partial_data_file:
-            all_clean, all_dnc, remaining = _load_partial(job)
+        partial = _load_partial(job) if is_resume else None
+        if partial:
+            all_clean, all_dnc, all_unverified, remaining = partial
             total = job.total  # set during the first run
             logger.info(
                 "Job %s resuming — %d remaining, %d clean, %d dnc already done",
@@ -353,21 +350,17 @@ def run_scrub_job(job_id: int) -> dict:
                 )
 
             total = len(parsed.numbers)
-            all_clean, all_dnc = [], []
+            all_clean, all_dnc, all_unverified = [], [], []
             remaining = parsed.numbers
 
             job.total = total
             job.save(update_fields=['total'])
 
-        # ── 3. Credit pre-flight ────────────────────────────────────
-        from django.contrib.auth import get_user_model
-        User = get_user_model()
-        user = User.objects.get(pk=job.user_id)
-        if user.credits < total:
-            raise InsufficientCreditsError(
-                f"Need {total} credits, balance is {user.credits}. "
-                "Please top up and re-submit."
-            )
+        # ── 3. Hold credits ─────────────────────────────────────────
+        # A resumed or redelivered job keeps the hold it already has.
+        hold_credits(
+            job.user, Service.DNC, max_cost(Service.DNC, total), job.job_id, scrub_job=job,
+        )
 
         # ── 4. Start background control monitor ─────────────────────
         stop_event = threading.Event()
@@ -389,6 +382,7 @@ def run_scrub_job(job_id: int) -> dict:
 
                 all_clean.extend(result.clean)
                 all_dnc.extend(result.dnc_numbers)
+                all_unverified.extend(result.unverified)
 
                 if stop_event.is_set():
                     # Build what's truly left: skipped numbers from this chunk
@@ -399,19 +393,20 @@ def run_scrub_job(job_id: int) -> dict:
 
                     job.clean = len(all_clean)
                     job.dnc = len(all_dnc)
+                    job.unverified = len(all_unverified)
                     job.processed_count = total - len(still_remaining)
-                    job.save(update_fields=['clean', 'dnc', 'processed_count'])
+                    job.save(update_fields=['clean', 'dnc', 'unverified', 'processed_count'])
 
                     if ctrl == 'cancel':
                         _delete_partial(job)
-                        _set_status(job, ScrubJob.Status.CANCELLED)
+                        close_job(job, ScrubJob.Status.CANCELLED)
                         _clear_control(job.pk)
                         logger.info("Job %s cancelled", job.job_id)
                         return {'job_id': job.job_id, 'status': 'cancelled'}
 
                     # Default: treat as pause (covers both explicit 'pause' and
                     # the edge case where the key expired before we read it)
-                    _save_partial(job, all_clean, all_dnc, still_remaining)
+                    _save_partial(job, all_clean, all_dnc, all_unverified, still_remaining)
                     _set_status(
                         job, ScrubJob.Status.PAUSED,
                         processed_count=total - len(still_remaining),
@@ -427,8 +422,9 @@ def run_scrub_job(job_id: int) -> dict:
 
                 job.clean = len(all_clean)
                 job.dnc = len(all_dnc)
+                job.unverified = len(all_unverified)
                 job.processed_count = total - len(remaining)
-                job.save(update_fields=['clean', 'dnc', 'processed_count'])
+                job.save(update_fields=['clean', 'dnc', 'unverified', 'processed_count'])
 
         finally:
             stop_event.set()   # always stop the monitor thread
@@ -436,46 +432,51 @@ def run_scrub_job(job_id: int) -> dict:
 
         # ── 6. Write result files (same format as the upload) ───────
         excel_out = is_excel(_upload_name(job))
-        ext, clean_bytes = _build_result_file(parsed, all_clean, excel_out, STATUS_CLEAN)
+        ext, clean_bytes = _build_result_file(parsed, [(all_clean, STATUS_CLEAN)], excel_out)
         job.result_file.save(
             f"{job.job_id}_clean{ext}",
             ContentFile(clean_bytes),
             save=False,
         )
-        ext, dnc_bytes = _build_result_file(parsed, all_dnc, excel_out, STATUS_DNC)
+        ext, dnc_bytes = _build_result_file(
+            parsed, [(all_dnc, STATUS_DNC), (all_unverified, STATUS_UNVERIFIED)], excel_out,
+        )
         job.result_file_dnc.save(
             f"{job.job_id}_dnc{ext}",
             ContentFile(dnc_bytes),
             save=False,
         )
 
-        # ── 7. Persist final state ──────────────────────────────────
-        job.status = ScrubJob.Status.COMPLETED
+        # ── 7. Charge and publish the results together ──────────────
         job.total = total
         job.clean = len(all_clean)
         job.dnc = len(all_dnc)
+        job.unverified = len(all_unverified)
         job.state_dnc = 0
         job.processed_count = total
         job.error_message = ''
-        job.save(update_fields=[
-            'status', 'total', 'clean', 'dnc',
-            'state_dnc', 'processed_count',
+        cost = final_cost(Service.DNC, positive=job.clean, negative=job.dnc)
+        completed = complete_job(job, cost, [
+            'total', 'clean', 'dnc', 'unverified', 'state_dnc', 'processed_count',
             'result_file', 'result_file_dnc', 'error_message',
         ])
+        if not completed:
+            # Cancelled (or finished by a duplicate run) in the meantime.
+            job.result_file.delete(save=False)
+            job.result_file_dnc.delete(save=False)
+            logger.info("Job %s became %s while processing; results discarded", job.job_id, job.status)
+            return {'job_id': job.job_id, 'status': job.status}
 
         logger.info(
-            "Job %s COMPLETED — total=%d clean=%d dnc=%d",
-            job.job_id, total, len(all_clean), len(all_dnc),
+            "Job %s COMPLETED — total=%d clean=%d dnc=%d unverified=%d cost=%d",
+            job.job_id, total, job.clean, job.dnc, job.unverified, cost,
         )
 
         _delete_partial(job)
 
-        # ── 8. Deduct credits ───────────────────────────────────────
-        _deduct_credits(job, total)
-
-        # ── 9. Completion email ─────────────────────────────────────
+        # ── 8. Completion email ─────────────────────────────────────
         try:
-            _send_completion_email(job)
+            _send_completion_email(job, cost)
         except Exception:
             logger.exception("Failed to send completion email for job %s", job.job_id)
 
@@ -486,6 +487,7 @@ def run_scrub_job(job_id: int) -> dict:
         'clean':     job.clean,
         'dnc':       job.dnc,
         'state_dnc': job.state_dnc,
+        'unverified': job.unverified,
     }
 
 

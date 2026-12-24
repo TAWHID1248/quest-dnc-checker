@@ -27,8 +27,8 @@ Semantics:
     is_dnc = true  →  DNC   (removed from clean list)
     is_dnc = false →  CLEAN
 
-On any API error the number is conservatively placed in the DNC bucket
-but the result is NOT cached (so a clean retry is possible).
+On any API error the number is reported as unverified: it is kept out of the
+clean list, is not charged for, and is NOT cached (so a retry is possible).
 """
 
 import concurrent.futures
@@ -60,7 +60,7 @@ def _get_session() -> requests.Session:
         adapter = HTTPAdapter(
             pool_connections=1,
             pool_maxsize=1,
-            max_retries=Retry(total=0),  # no retries — treat errors as DNC and move on
+            max_retries=Retry(total=0),  # no retries — report errors as unverified and move on
         )
         session.mount('https://', adapter)
         session.mount('http://', adapter)
@@ -117,6 +117,7 @@ class BatchResult:
     """Categorised results for one batch of numbers."""
     clean:       list = field(default_factory=list)
     dnc_numbers: list = field(default_factory=list)
+    unverified:  list = field(default_factory=list)  # lookup failed, no answer
     unchecked:   list = field(default_factory=list)  # skipped due to stop_event
 
     @property
@@ -139,7 +140,7 @@ def _check_one(
     Returns (number, is_dnc, confirmed) or None if stop_event was set
     before the call started.  confirmed=True means the API returned
     success=true and the result can be cached; False means it was an
-    error (conservative DNC, do not cache).
+    error (number is unverified, do not cache).
     """
     if stop_event and stop_event.is_set():
         return None  # skipped — will appear in BatchResult.unchecked
@@ -162,7 +163,7 @@ def _check_one(
         logger.warning("DNC API timeout for %s", number)
     except Exception as exc:
         logger.exception("DNC API error for %s: %s", number, exc)
-    return number, True, False  # fail-safe: treat as DNC, not cacheable
+    return number, True, False  # no answer: unverified, not cacheable
 
 
 def run_checks(
@@ -185,15 +186,15 @@ def run_checks(
                      and are collected in BatchResult.unchecked.
 
     Returns:
-        BatchResult with clean, dnc_numbers, and unchecked lists.
+        BatchResult with clean, dnc_numbers, unverified and unchecked lists.
     """
     if not numbers:
         return BatchResult()
 
     api_key = getattr(settings, 'DNC_API_KEY', '')
     if not api_key:
-        logger.error("DNC_API_KEY not configured — treating all numbers as DNC")
-        return BatchResult(dnc_numbers=list(numbers))
+        logger.error("DNC_API_KEY not configured — all numbers are unverified")
+        return BatchResult(unverified=list(numbers))
 
     # ── 1. Bulk cache lookup ──────────────────────────────────────────────────
     cached_results, uncached = _bulk_cache_lookup(numbers)
@@ -213,6 +214,7 @@ def run_checks(
     # ── 2. API check for cache misses ─────────────────────────────────────────
     max_workers = getattr(settings, 'DNC_API_CONCURRENCY', 50)
     confirmed_results: dict[str, bool] = {}
+    unverified: list[str] = []
     api_checked: set[str] = set()
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
@@ -226,8 +228,10 @@ def run_checks(
                 continue  # skipped due to stop_event
             number, is_dnc, confirmed = result
             api_checked.add(number)
-            if confirmed:
-                confirmed_results[number] = is_dnc
+            if not confirmed:
+                unverified.append(number)
+                continue
+            confirmed_results[number] = is_dnc
             if is_dnc:
                 dnc_numbers.append(number)
             else:
@@ -237,4 +241,6 @@ def run_checks(
     _bulk_cache_store(confirmed_results)
 
     unchecked = [n for n in uncached if n not in api_checked]
-    return BatchResult(clean=clean, dnc_numbers=dnc_numbers, unchecked=unchecked)
+    return BatchResult(
+        clean=clean, dnc_numbers=dnc_numbers, unverified=unverified, unchecked=unchecked,
+    )

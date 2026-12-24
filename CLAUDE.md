@@ -97,6 +97,11 @@ One file-scrub request. Fields: `job_id` (SCR-XXXXXXXX), `user`, `filename`, `fi
 Immutable credit ledger. Type: PURCHASE | USAGE | REFUND | ADJUSTMENT. `amount` is
 negative for USAGE (consumed credits).
 
+### `billing.CreditHold`
+Credits reserved for a running job (`reference` = job id, unique). Already subtracted from
+`user.credits`. ACTIVE → SETTLED (charged) or RELEASED (returned).
+Invariant for ledger-funded balances: sum(ledger) == `user.credits` + active holds.
+
 ### `billing.Payment`
 One purchase. `provider` CHECKOUT_PAGE | STRIPE | PAYPAL (legacy) | MANUAL. Idempotency keys for
 fulfilment (both unique): `checkoutpage_payment_id` and `stripe_session_id`. `stripe_pi_id` is the
@@ -115,11 +120,11 @@ historical Payment/CreditTransaction FKs; hosted Checkout does not create new re
 
 1. Mark job PROCESSING
 2. Parse uploaded file (`phone.parse_file`): header + phone-column detection, dedup by number, full row kept per number
-3. Credit pre-flight check (non-atomic fast check)
-4. Atomic credit check + batch processing through `dnc.run_checks()`
+3. Hold the most the job can cost (1 credit × unique numbers) via `billing/credits.py`
+4. Batch processing through `dnc.run_checks()`; failed lookups are `unverified`, never charged
 5. Write Clean and DNC result files (all original columns + `dnc_status` = "Clean" / "Do Not Call"; .xlsx if the upload was .xlsx, else .csv) to media storage
-6. Mark job COMPLETED with final counts
-7. Atomic credit deduction + CreditTransaction record
+6. `scrubber/services.complete_job()`: in one transaction, charge **clean numbers only**, return the rest of the hold, mark COMPLETED
+7. (Failed / cancelled: `close_job()` returns the whole hold. Paused: the hold stays.)
 8. Send completion email to user
 
 **No Celery retries** — jobs are not idempotent (double-charge risk). On failure, job is marked FAILED and user must resubmit.
@@ -225,6 +230,17 @@ celery -A quest_dnc beat --loglevel=info \
 
 ---
 
+## Central credit system (`billing/credits.py`)
+
+One balance for every service. Rates per number are in `CREDIT_RATES` (env `CREDIT_RATE_DNC=1`,
+`CREDIT_RATE_WHATSAPP=2`, `CREDIT_RATE_AIRBNB=5`). DNC charges clean numbers only; WhatsApp and
+Airbnb charge for both yes and no answers (`POSITIVE_ONLY`, `final_cost`). New services call
+`hold_credits` → `settle_hold` / `release_hold`, keyed on the job id, which are safe to repeat.
+Free and paid credits are not separated (AppSumo rules are to be decided later).
+Tests: `billing/tests_credits.py` (the concurrency tests need PostgreSQL), `scrubber/tests.py`.
+
+---
+
 ## Billing
 
 - Credit tiers: Starter $25→100K, Professional $65→250K, Enterprise $120→1M
@@ -322,8 +338,9 @@ Django admin: `/admin/`
 ## Code conventions
 
 - No Celery retries on scrub jobs (double-charge prevention)
-- Credits deducted *after* job completes, not before (user not charged for failures)
-- `SELECT FOR UPDATE` used in both credit check and deduction to prevent races
+- Never write `user.credits` or create a `CreditTransaction` directly: use `billing/credits.py`
+- Never call a full `user.save()` on an existing user; pass `update_fields` so a stale `credits` is not written back
+- Lock order: job, then user, then credit hold
 - AJAX endpoints detect `X-Requested-With: XMLHttpRequest` header to return JSON vs HTML
 - All templates extend `base.html`; auth pages extend `base_auth.html`
 - Bootstrap 5 dark theme (`data-bs-theme="dark"`) with custom GitHub-style CSS variables

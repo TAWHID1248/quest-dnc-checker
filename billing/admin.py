@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import PaymentMethod, CreditTransaction, Invoice, Payment
+from .models import PaymentMethod, CreditHold, CreditTransaction, Invoice, Payment
 
 
 @admin.register(PaymentMethod)
@@ -11,11 +11,29 @@ class PaymentMethodAdmin(admin.ModelAdmin):
 
 @admin.register(CreditTransaction)
 class CreditTransactionAdmin(admin.ModelAdmin):
-    list_display = ('transaction_id', 'user', 'type', 'amount', 'price', 'scrub_job', 'created_at')
-    list_filter = ('type', 'created_at')
+    list_display = ('transaction_id', 'user', 'type', 'service', 'amount', 'balance_after', 'price', 'scrub_job', 'note', 'created_at')
+    list_filter = ('type', 'service', 'created_at')
     search_fields = ('transaction_id', 'user__email')
     readonly_fields = ('transaction_id', 'created_at')
     ordering = ('-created_at',)
+
+
+@admin.register(CreditHold)
+class CreditHoldAdmin(admin.ModelAdmin):
+    """Read-only: holds are only changed by billing/credits.py."""
+    list_display = ('reference', 'user', 'service', 'amount', 'charged', 'status', 'created_at', 'closed_at')
+    list_filter = ('status', 'service', 'created_at')
+    search_fields = ('reference', 'user__email')
+    ordering = ('-created_at',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Invoice)

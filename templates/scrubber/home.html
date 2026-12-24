@@ -202,12 +202,21 @@
               <span id="lineEst" style="color:#e6edf3;">—</span>
             </div>
             <div class="d-flex justify-content-between">
-              <span style="color:#8b949e;">Credits required</span>
+              <span style="color:#8b949e;">Held while running</span>
               <span id="creditEst" style="color:#3fb950;font-weight:600;">—</span>
             </div>
             <div class="d-flex justify-content-between mt-1">
               <span style="color:#8b949e;">Your balance</span>
               <span style="color:#e6edf3;">{{ user.credits|floatformat:0 }} credits</span>
+            </div>
+            {% if held_credits %}
+            <div class="d-flex justify-content-between mt-1">
+              <span style="color:#8b949e;">On hold for unfinished jobs</span>
+              <span style="color:#d29922;">{{ held_credits|floatformat:0 }} credits</span>
+            </div>
+            {% endif %}
+            <div class="mt-2" style="color:#8b949e;font-size:.78rem;">
+              You pay only for clean numbers. The rest is returned when the job finishes.
             </div>
           </div>
 
@@ -265,7 +274,7 @@
             </h2>
             <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
               <div class="accordion-body" style="font-size:.85rem;color:#8b949e;">
-                <strong style="color:#e6edf3;">1 credit = 1 phone number</strong>, regardless of how many scrub types you select. A file with 10,000 numbers costs 10,000 credits to process.
+                <strong style="color:#e6edf3;">1 credit = 1 clean number.</strong> DNC numbers are free. We hold 1 credit per unique number while the job runs, then return the unused part. If a file of 10,000 numbers has 7,000 clean ones, you pay 7,000 credits. Failed and cancelled jobs cost nothing.
               </div>
             </div>
           </div>
@@ -351,6 +360,8 @@
           <td class="text-center job-status-cell">
             <span class="status-badge status-{{ job.status }}">{{ job.get_status_display }}</span>
             {% if job.status in 'pending,queued,processing' %}<span class="row-spinner"></span>{% endif %}
+            <div class="job-unverified {% if not job.unverified %}d-none{% endif %}" style="color:#d29922;font-size:.72rem;"
+                 title="The lookup failed for these numbers. They are not charged and are listed in the DNC file.">{{ job.unverified }} unverified</div>
             {% if job.total and job.status == 'processing' %}
             <div class="row-progress mt-1">
               <div class="row-progress-bar" style="width:{{ job.clean|add:job.dnc }}px"
@@ -692,6 +703,7 @@ function insertJobRow(data) {
     <td class="text-center job-status-cell">
       <span class="status-badge status-queued">Queued</span>
       <span class="row-spinner"></span>
+      <div class="job-unverified d-none" style="color:#d29922;font-size:.72rem;" title="The lookup failed for these numbers. They are not charged and are listed in the DNC file."></div>
     </td>
     <td class="text-end" style="color:#6e7681;white-space:nowrap;">${today}</td>
     <td class="text-center job-ctrl-cell" style="white-space:nowrap;">${_ctrlButtons(data.job_id, 'queued')}</td>
@@ -718,6 +730,11 @@ function updateJobRow(data) {
   row.querySelector('.job-total').textContent    = data.total ? data.total.toLocaleString() : '—';
   row.querySelector('.job-clean').textContent    = data.clean ? data.clean.toLocaleString() : '—';
   row.querySelector('.job-dnc').textContent      = data.dnc   ? data.dnc.toLocaleString()   : '—';
+  const unverifiedEl = row.querySelector('.job-unverified');
+  if (unverifiedEl) {
+    unverifiedEl.textContent = (data.unverified || 0).toLocaleString() + ' unverified';
+    unverifiedEl.classList.toggle('d-none', !data.unverified);
+  }
   const durCell = row.querySelector('.job-duration');
   if (durCell) durCell.textContent = data.duration || '—';
 
@@ -748,7 +765,7 @@ function updateJobRow(data) {
     if (!spinner) {
       const s = document.createElement('span');
       s.className = 'row-spinner';
-      statusCell.insertBefore(s, statusCell.querySelector('.row-progress') || null);
+      badge.after(s);
     }
   } else {
     if (spinner) spinner.remove();

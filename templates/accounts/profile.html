@@ -144,6 +144,7 @@
           <th>Type</th>
           <th>Description</th>
           <th class="text-end">Amount</th>
+          <th class="text-end">Balance</th>
           <th class="text-end">USD</th>
           <th class="text-end">Date</th>
         </tr>
@@ -165,7 +166,9 @@
           </td>
           <td style="color:#8b949e;">
             {% if txn.scrub_job %}
-              Job {{ txn.scrub_job.job_id }}
+              {% if txn.service %}{{ txn.service|upper }} check · {% endif %}Job {{ txn.scrub_job.job_id }}
+            {% elif txn.note %}
+              {{ txn.note }}
             {% elif txn.type == 'purchase' %}
               Credit purchase
             {% else %}
@@ -175,6 +178,7 @@
           <td class="text-end fw-semibold {% if txn.amount >= 0 %}txn-credit{% else %}txn-debit{% endif %}">
             {% if txn.amount >= 0 %}+{% endif %}{{ txn.amount|floatformat:0 }}
           </td>
+          <td class="text-end" style="color:#8b949e;">{{ txn.balance_after|floatformat:0|default:"—" }}</td>
           <td class="text-end" style="color:#6e7681;">
             {% if txn.price %} ${{ txn.price }} {% else %} — {% endif %}
           </td>
@@ -182,7 +186,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="6" class="text-center py-5" style="color:#6e7681;">
+          <td colspan="7" class="text-center py-5" style="color:#6e7681;">
             <i class="bi bi-clock-history fs-2 d-block mb-2"></i>No transactions yet.
           </td>
         </tr>

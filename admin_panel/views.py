@@ -9,9 +9,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from accounts.models import CustomUser
+from billing.credits import InsufficientCreditsError, add_credits, remove_credits
 from billing.models import CreditTransaction, Invoice, Payment, PaymentMethod
 from billing.tasks import send_invoice_email_task
 from scrubber.models import ScrubJob
+from scrubber.services import close_job
 from support.models import SupportTicket
 from .decorators import admin_required, staff_required
 
@@ -168,15 +170,20 @@ def client_adjust_credits(request, user_id):
         messages.error(request, 'Invalid credit amount.')
         return redirect('admin_panel:client_detail', user_id=user_id)
 
-    client.credits += amount
-    client.save(update_fields=['credits'])
+    if amount == 0:
+        messages.error(request, 'Enter a credit amount other than zero.')
+        return redirect('admin_panel:client_detail', user_id=user_id)
 
-    txn = CreditTransaction.objects.create(
-        user=client,
-        type='adjustment',
-        amount=amount,
-        price=0,
-    )
+    note = request.POST.get('notes', '').strip()[:255]
+    ledger_note = note or f'Adjusted by {request.user.email}'[:255]
+    try:
+        if amount > 0:
+            txn = add_credits(client, amount, CreditTransaction.Type.ADJUSTMENT, note=ledger_note)
+        else:
+            txn = remove_credits(client, -amount, CreditTransaction.Type.ADJUSTMENT, note=ledger_note)
+    except InsufficientCreditsError as exc:
+        messages.error(request, str(exc))
+        return redirect('admin_panel:client_detail', user_id=user_id)
 
     invoice_note = ''
     if amount > 0:
@@ -186,7 +193,7 @@ def client_adjust_credits(request, user_id):
             credits=amount,
             amount=0,
             issued_by=request.user,
-            notes=request.POST.get('notes', '').strip(),
+            notes=note,
         )
         send_invoice_email_task.delay(invoice.pk)
         invoice_note = f' Invoice {invoice.invoice_number} is being emailed to {client.email}.'
@@ -408,11 +415,10 @@ def force_cancel_job(request, job_id):
         pass  # DB update below is authoritative; Redis signal is just a courtesy
 
     # Force DB state immediately — doesn't depend on Redis
-    job.status = ScrubJob.Status.CANCELLED
-    job.error_message = 'Force-cancelled by admin'
-    job.save(update_fields=['status', 'error_message'])
-
-    messages.success(request, f'Job {job.job_id} has been force-cancelled.')
+    if close_job(job, ScrubJob.Status.CANCELLED, 'Force-cancelled by admin'):
+        messages.success(request, f'Job {job.job_id} has been force-cancelled and its held credits returned.')
+    else:
+        messages.warning(request, f'Job {job.job_id} ended before it could be cancelled ({job.status}).')
     return redirect('admin_panel:scrub_job_list')
 
 
@@ -514,7 +520,8 @@ def client_edit(request, user_id):
         if new_password:
             client.set_password(new_password)
 
-        client.save()
+        # Named fields only: a full save would overwrite `credits` with a stale value.
+        client.save(update_fields=['name', 'phone', 'company', 'role', 'is_active', 'password'])
         messages.success(request, f'{client.email} updated successfully.')
         return redirect('admin_panel:client_detail', user_id=user_id)
 

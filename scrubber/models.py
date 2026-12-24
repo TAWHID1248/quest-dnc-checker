@@ -38,6 +38,9 @@ class ScrubJob(models.Model):
     clean = models.PositiveIntegerField(default=0, help_text='Numbers that passed all scrubs')
     dnc = models.PositiveIntegerField(default=0, help_text='Federal DNC matches')
     state_dnc = models.PositiveIntegerField(default=0, help_text='State DNC matches')
+    unverified = models.PositiveIntegerField(
+        default=0, help_text='Numbers the DNC lookup could not check (never charged)',
+    )
 
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     error_message = models.TextField(blank=True, help_text='Set when status=failed')

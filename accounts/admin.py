@@ -24,4 +24,13 @@ class CustomUserAdmin(UserAdmin):
             'fields': ('email', 'name', 'password1', 'password2', 'role'),
         }),
     )
-    readonly_fields = ('last_login', 'date_joined')
+    # Balance changes go through the panel (billing/credits.py) so they reach the ledger.
+    readonly_fields = ('credits', 'last_login', 'date_joined')
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            return super().save_model(request, obj, form, change)
+        # A full save would overwrite `credits` with the value from page load.
+        obj.save(update_fields=[
+            f.name for f in obj._meta.concrete_fields if not f.primary_key and f.name != 'credits'
+        ])

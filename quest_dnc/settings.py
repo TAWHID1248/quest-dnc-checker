@@ -260,6 +260,14 @@ CHECKOUTPAGE_ALLOW_TEST_PAYMENTS = config('CHECKOUTPAGE_ALLOW_TEST_PAYMENTS', de
 GOOGLE_CLIENT_ID     = config('GOOGLE_CLIENT_ID', default='')
 GOOGLE_CLIENT_SECRET = config('GOOGLE_CLIENT_SECRET', default='')
 
+# Credits charged per number, one shared balance for every service.
+# Which results are charged (DNC: clean only) is decided in billing/credits.py.
+CREDIT_RATES = {
+    'dnc':      config('CREDIT_RATE_DNC', default=1, cast=int),
+    'whatsapp': config('CREDIT_RATE_WHATSAPP', default=2, cast=int),
+    'airbnb':   config('CREDIT_RATE_AIRBNB', default=5, cast=int),
+}
+
 # Free credits granted automatically to every new account at signup.
 SIGNUP_FREE_CREDITS = config('SIGNUP_FREE_CREDITS', default=10_000, cast=int)
 

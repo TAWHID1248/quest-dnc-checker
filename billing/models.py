@@ -72,6 +72,12 @@ class CreditTransaction(models.Model):
         null=True, blank=True,
         related_name='credit_transactions',
     )
+    service = models.CharField(max_length=20, blank=True, help_text='Service charged for: dnc, whatsapp, airbnb')
+    note = models.CharField(max_length=255, blank=True, help_text='Why the balance changed')
+    balance_after = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True,
+        help_text='Available balance after this entry (empty for entries before Dec 2026)',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -90,6 +96,46 @@ class CreditTransaction(models.Model):
         if not self.transaction_id:
             self.transaction_id = _generate_id('TXN')
         super().save(*args, **kwargs)
+
+
+class CreditHold(models.Model):
+    """
+    Credits reserved for a running job. Only billing/credits.py writes these.
+
+    The held amount is already subtracted from `user.credits`; it is charged
+    (all or part) when the job finishes, or returned if it fails.
+    """
+
+    class Status(models.TextChoices):
+        ACTIVE = 'active', 'Active'
+        SETTLED = 'settled', 'Settled'
+        RELEASED = 'released', 'Released'
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='credit_holds',
+    )
+    reference = models.CharField(max_length=64, unique=True, help_text='Job this hold belongs to, e.g. SCR-1A2B3C4D')
+    service = models.CharField(max_length=20)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, help_text='Credits reserved')
+    charged = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text='Credits actually charged')
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    scrub_job = models.ForeignKey(
+        'scrubber.ScrubJob',
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='credit_holds',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['user', 'status'])]
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.reference} — {self.amount} credits ({self.get_status_display()})"
 
 
 class Invoice(models.Model):

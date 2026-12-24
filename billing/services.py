@@ -17,6 +17,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 
 from .checkoutpage_utils import REF_PARAM, read_ref, tier_name_for_page
+from .credits import add_credits
 from .models import CreditTransaction, Invoice, Payment
 from .tasks import send_invoice_email_task
 
@@ -184,16 +185,9 @@ def _record_purchase(*, user, amount, credits, tier_name, provider,
                 **{idempotency_field: idempotency_value},
             )
 
-            # SELECT FOR UPDATE: the scrub worker also mutates credits.
-            locked_user = User.objects.select_for_update().get(pk=user.pk)
-            locked_user.credits += credits
-            locked_user.save(update_fields=['credits'])
-
-            txn = CreditTransaction.objects.create(
-                user=user,
-                type=CreditTransaction.Type.PURCHASE,
-                amount=credits,
-                price=amount,
+            txn = add_credits(
+                user, credits, CreditTransaction.Type.PURCHASE,
+                price=amount, note=f'{tier_name} plan'.strip(),
             )
             invoice = Invoice.objects.create(
                 user=user,

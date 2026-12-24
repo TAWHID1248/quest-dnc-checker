@@ -10,16 +10,15 @@ from decimal import Decimal
 
 import requests
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
+from billing.credits import add_credits, remove_credits
 from billing.models import CreditTransaction
 
 from .models import AppSumoLicense
 
 logger = logging.getLogger(__name__)
-User = get_user_model()
 
 TOKEN_URL = 'https://appsumo.com/openid/token/'
 LICENSE_URL = 'https://appsumo.com/openid/license_key/'
@@ -74,17 +73,10 @@ def sync_license_credits(license_obj):
         diff = target - lic.credits_granted
         if diff <= 0:
             return
-        user = User.objects.select_for_update().get(pk=lic.user_id)
-        user.credits += diff
-        user.save(update_fields=['credits'])
+        add_credits(lic.user, diff, CreditTransaction.Type.PURCHASE,
+                    note=f'AppSumo license (tier {license_obj.tier})')
         lic.credits_granted = target
         lic.save(update_fields=['credits_granted', 'updated_at'])
-        CreditTransaction.objects.create(
-            user=user,
-            type=CreditTransaction.Type.PURCHASE,
-            amount=diff,
-            price=0,
-        )
     logger.info("AppSumo: granted %s credits to %s (license %s, tier %s)",
                 diff, license_obj.user.email, license_obj.license_key, license_obj.tier)
 
@@ -128,18 +120,9 @@ def revoke_license_credits(license_obj):
         return
     with transaction.atomic():
         lic = AppSumoLicense.objects.select_for_update().get(pk=license_obj.pk)
-        user = User.objects.select_for_update().get(pk=lic.user_id)
-        clawback = min(user.credits, lic.credits_granted)
-        if clawback > 0:
-            user.credits -= clawback
-            user.save(update_fields=['credits'])
-            CreditTransaction.objects.create(
-                user=user,
-                type=CreditTransaction.Type.REFUND,
-                amount=-clawback,
-                price=0,
-            )
+        txn = remove_credits(lic.user, lic.credits_granted, CreditTransaction.Type.REFUND,
+                             note='AppSumo license deactivated', up_to=True)
         lic.credits_granted = 0
         lic.save(update_fields=['credits_granted', 'updated_at'])
     logger.info("AppSumo: revoked %s credits from %s (license %s deactivated)",
-                clawback, license_obj.user.email, license_obj.license_key)
+                -txn.amount if txn else 0, license_obj.user.email, license_obj.license_key)

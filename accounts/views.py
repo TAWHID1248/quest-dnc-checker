@@ -13,6 +13,7 @@ from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from billing.credits import held_credits
 from billing.models import CreditTransaction
 from scrubber.models import ScrubJob
 from .forms import LoginForm, RegisterForm, ProfileForm
@@ -215,6 +216,7 @@ def dashboard_view(request):
         'total_dnc': total_dnc,
         'clean_rate': clean_rate,
         'recent_jobs': recent_jobs,
+        'held_credits': held_credits(request.user),
     })
 
 
@@ -224,7 +226,9 @@ def profile_view(request):
     profile_form = ProfileForm(request.POST or None, instance=request.user)
 
     if request.method == 'POST' and active_tab == 'profile' and profile_form.is_valid():
-        profile_form.save()
+        # Named fields only: a full save would overwrite `credits` with a stale value.
+        profile = profile_form.save(commit=False)
+        profile.save(update_fields=list(profile_form.Meta.fields))
         messages.success(request, 'Profile updated successfully.')
         return redirect(f"{request.path}?tab=profile")
 

@@ -11,6 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from billing.credits import add_credits
 from billing.models import CreditTransaction
 
 logger = logging.getLogger(__name__)
@@ -60,24 +61,10 @@ def grant_signup_credits(user, promo_code_obj=None):
 
     with transaction.atomic():
         if signup_credits:
-            user.credits += signup_credits
-            CreditTransaction.objects.create(
-                user=user,
-                type=CreditTransaction.Type.ADJUSTMENT,
-                amount=signup_credits,
-                price=0,
-            )
+            add_credits(user, signup_credits, CreditTransaction.Type.ADJUSTMENT, note='Free signup credits')
         if promo_code_obj:
-            user.credits += promo_credits
-            CreditTransaction.objects.create(
-                user=user,
-                type=CreditTransaction.Type.ADJUSTMENT,
-                amount=promo_credits,
-                price=0,
-            )
-        if signup_credits or promo_code_obj:
-            user.save(update_fields=['credits'])
-        if promo_code_obj:
+            add_credits(user, promo_credits, CreditTransaction.Type.ADJUSTMENT,
+                        note=f'Promo code {promo_code_obj.code}')
             promo_code_obj.status = AgentPromoCode.Status.USED
             promo_code_obj.used_by = user
             promo_code_obj.used_at = timezone.now()

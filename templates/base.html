@@ -126,8 +126,8 @@
     {% if user.is_authenticated %}
     <div class="d-flex align-items-center gap-2">
       <button type="button" class="theme-toggle" aria-label="Dark mode" title="Light / dark mode"><i class="bi bi-moon"></i><i class="bi bi-sun"></i></button>
-      <a class="credits-badge" href="{% url 'billing:home' %}">
-        <i class="bi bi-coin me-1"></i>{{ user.credits|floatformat:"0g" }} credits
+      <a class="credits-badge" aria-label="{{ user.credits|floatformat:"0g" }} credits, buy more" href="{% url 'billing:home' %}">
+        <i class="bi bi-coin me-1"></i>{{ user.credits|floatformat:"0g" }} <span class="d-none d-sm-inline">credits</span>
       </a>
       {% if user.is_admin %}
       <form method="post" action="/panel/clients/{{ user.id }}/credits/"

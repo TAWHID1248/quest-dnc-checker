@@ -278,3 +278,9 @@ a { text-underline-offset: 2px; }
   .page-heading { font-size: 1.45rem; }
   .stat-card .stat-value { font-size: 1.35rem; }
 }
+
+/* Phones: keep the page title clear of the buttons beside it */
+@media (max-width: 575.98px) {
+  #topbar > div:last-child { flex-shrink: 0; }
+  #topbar .topbar-title { font-size: .875rem; line-height: 1.2; }
+}

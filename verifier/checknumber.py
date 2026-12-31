@@ -83,9 +83,15 @@ def _task(data) -> Task:
     )
 
 
-def balance() -> Decimal:
+def balance(timeout=30) -> Decimal:
     """Our remaining CheckNumber.ai balance in USD."""
-    return Decimal(str(_call('GET', '/balance')['balance']))
+    try:
+        amount = Decimal(str(_call('GET', '/balance', timeout=timeout)['balance']))
+    except (KeyError, TypeError, InvalidOperation) as exc:
+        raise CheckNumberError('response has no balance') from exc
+    if not amount.is_finite():
+        raise CheckNumberError('response has no balance')
+    return amount
 
 
 def submit(service, numbers) -> Task:

@@ -7,6 +7,8 @@ urlpatterns = [
     # Dashboard
     path('', views.dashboard, name='home'),
 
+    path('checknumber-balance/', views.checknumber_balance, name='checknumber_balance'),
+
     # Client management
     path('clients/', views.client_list, name='client_list'),
     path('clients/create/', views.client_create, name='client_create'),

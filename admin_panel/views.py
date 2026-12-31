@@ -1,12 +1,15 @@
 import logging
 import os
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password
 from django.db.models import Count, Q, Sum
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 
 from accounts.models import CustomUser
 from billing.credits import InsufficientCreditsError, add_credits, remove_credits
@@ -15,6 +18,8 @@ from billing.tasks import send_invoice_email_task
 from scrubber.models import ScrubJob
 from scrubber.services import close_job
 from support.models import SupportTicket
+from verifier import checknumber
+from verifier.models import VerifyJob
 from .decorators import admin_required, staff_required
 
 logger = logging.getLogger(__name__)
@@ -71,7 +76,27 @@ def dashboard(request):
         'total_revenue':   total_revenue,
         'recent_clients':  recent_clients,
         'recent_tickets':  recent_tickets,
+        'show_checknumber': request.user.is_admin,
+        'checknumber_on':   checknumber.enabled(),
+        'checknumber_low':  settings.CHECKNUMBER_LOW_BALANCE,
+        'checknumber_spent': VerifyJob.objects.filter(created_at__gte=month_start)
+                                      .aggregate(total=Sum('provider_cost'))['total'] or 0,
     })
+
+
+@admin_required
+@require_GET
+@never_cache
+def checknumber_balance(request):
+    """Live CheckNumber.ai balance. Loaded by the dashboard after it opens, so a slow provider cannot hold it up."""
+    if not checknumber.enabled():
+        return JsonResponse({'error': 'CheckNumber.ai is not connected.'}, status=404)
+    try:
+        balance = checknumber.balance(timeout=10)
+    except checknumber.CheckNumberError as exc:
+        logger.warning('CheckNumber.ai balance check failed: %s', exc)
+        return JsonResponse({'error': 'Could not reach CheckNumber.ai. Try again.'}, status=502)
+    return JsonResponse({'balance': f'{balance:,.2f}', 'low': balance < settings.CHECKNUMBER_LOW_BALANCE})
 
 
 # ── Client Management ──────────────────────────────────────────────────────

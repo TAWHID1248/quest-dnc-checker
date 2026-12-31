@@ -261,7 +261,7 @@ Tests: `billing/tests_credits.py` (the concurrency tests need PostgreSQL), `scru
   submits once. `submitted_at` is claimed first; a submission with an unknown outcome fails the job
   and refunds it instead of paying the provider twice.
 - **Celery beat is required:** `poll_open_jobs` (every 20 s) drives polling; `check_balance` (hourly)
-  emails admins below `CHECKNUMBER_LOW_BALANCE`.
+  emails admins below `CHECKNUMBER_LOW_BALANCE`. Full admins also see it live on the Admin Dashboard.
 - Provider quirks seen live (Dec 2026): numbers come back without '+'; results are `<task>/all.csv` in a
   zip; tiny tasks cost far more than list price (3 Airbnb numbers: $0.20), hence `VERIFY_MIN_NUMBERS`.
 - Tests: `verifier/tests.py` (provider mocked).

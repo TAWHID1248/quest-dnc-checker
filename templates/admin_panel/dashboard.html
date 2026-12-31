@@ -101,6 +101,27 @@
   </div>
 </div>
 
+{% if show_checknumber %}
+<!-- ── CheckNumber.ai balance ──────────── -->
+<div class="stat-card mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3" id="cn-card"
+     {% if checknumber_on %}data-url="{% url 'admin_panel:checknumber_balance' %}"{% endif %}>
+  <div>
+    <div class="stat-label">CheckNumber.ai balance</div>
+    <div class="stat-value" id="cn-balance">{% if checknumber_on %}…{% else %}Not connected{% endif %}</div>
+    <div class="mt-1" id="cn-note" role="status" style="font-size:.8rem;color:var(--text-muted);">{% if checknumber_on %}Checking…{% else %}Add CHECKNUMBER_API_KEY to turn on WhatsApp and Airbnb checks.{% endif %}</div>
+  </div>
+  {% if checknumber_on %}
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div style="font-size:.8rem;color:var(--text-muted);">Spent this month
+      <strong class="d-block" style="color:var(--text);font-size:1rem;">${{ checknumber_spent|floatformat:2 }}</strong>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="cn-refresh"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+    <a class="btn btn-sm btn-primary" href="https://checknumber.ai" target="_blank" rel="noopener noreferrer">Top up</a>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
 <!-- ── Tables row ──────────────────────── -->
 <div class="row g-3">
 
@@ -196,4 +217,36 @@
   </div>
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{% if show_checknumber and checknumber_on %}
+<script>
+(function () {
+  const url = document.getElementById('cn-card').dataset.url;
+  const value = document.getElementById('cn-balance'), note = document.getElementById('cn-note');
+  const button = document.getElementById('cn-refresh');
+  function show(amount, text, color) {
+    value.textContent = amount; value.style.color = color; note.textContent = text;
+  }
+  async function load() {
+    button.disabled = true;
+    note.textContent = 'Checking…';
+    try {
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      if (data.low) show('$' + data.balance, 'Low: below ${{ checknumber_low|floatformat:2 }}. Top up to keep WhatsApp and Airbnb checks running.', 'var(--danger)');
+      else show('$' + data.balance, 'Pays for WhatsApp and Airbnb checks. Updated ' + time + '.', '');
+    } catch (e) {
+      show('—', 'Could not load the balance. Press Refresh to try again.', '');
+    }
+    button.disabled = false;
+  }
+  button.addEventListener('click', load);
+  load();
+})();
+</script>
+{% endif %}
 {% endblock %}

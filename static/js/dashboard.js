@@ -2,15 +2,16 @@
 (function () {
   const data = JSON.parse(document.getElementById('activityData').textContent);
   const NS = 'http://www.w3.org/2000/svg';
-  const css = getComputedStyle(document.documentElement);
-  const color = s => css.getPropertyValue('--svc-' + s.key).trim();
-  const ink = css.getPropertyValue('--text-muted').trim();
-  const line = css.getPropertyValue('--border').trim();
+  // CSS variables, so the charts follow light and dark mode by themselves.
+  const color = s => `var(--svc-${s.key})`;
+  const ink = 'var(--text-muted)', line = 'var(--border)';
   const num = n => n.toLocaleString('en-US');
 
   function svg(tag, attrs, parent, text) {
     const e = document.createElementNS(NS, tag);
-    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    for (const k in attrs) {
+      if (k === 'fill' || k === 'stroke') e.style[k] = attrs[k]; else e.setAttribute(k, attrs[k]);
+    }
     if (text !== undefined) e.textContent = text;
     if (parent) parent.append(e);
     return e;
@@ -99,8 +100,8 @@
       svg('title', {}, arc, `${s.name}: ${num(s.total)} (${pct(s)})`);
       start += len;
     });
-    svg('text', { x: 100, y: 95, 'text-anchor': 'middle', 'font-size': 14, fill: css.getPropertyValue('--text-2').trim() }, root, top.name);
-    svg('text', { x: 100, y: 121, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 600, fill: css.getPropertyValue('--text').trim() }, root, pct(top));
+    svg('text', { x: 100, y: 95, 'text-anchor': 'middle', 'font-size': 14, fill: 'var(--text-2)' }, root, top.name);
+    svg('text', { x: 100, y: 121, 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 600, fill: 'var(--text)' }, root, pct(top));
   }
 
   drawShare();

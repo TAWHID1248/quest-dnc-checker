@@ -19,6 +19,7 @@
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/index.css" />
   <link rel="stylesheet" href="{% static 'css/theme.css' %}" />
+  <script src="{% static 'js/theme.js' %}"></script>
   <style>
     body {
       background: var(--page);
@@ -40,7 +41,7 @@
     .legal-brand .brand-icon {
       width: 32px;
       height: 32px;
-      background: var(--accent);
+      background: var(--accent-fill);
       border-radius: 8px;
       display: flex;
       align-items: center;
@@ -112,9 +113,12 @@
       <div class="brand-icon"><i class="bi bi-shield-check"></i></div>
       CheckDNC
     </a>
-    <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-outline-secondary">
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="theme-toggle" aria-label="Dark mode" title="Light / dark mode"><i class="bi bi-moon"></i><i class="bi bi-sun"></i></button>
+      <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-outline-secondary">
       <i class="bi bi-box-arrow-in-right me-1"></i>Sign in
     </a>
+    </div>
   </nav>
 
   <div class="container py-4 py-md-5" style="max-width: 860px;">

@@ -6,14 +6,14 @@
 <style>
   .mini-avatar {
     width: 34px; height: 34px; border-radius: 50%;
-    background: linear-gradient(135deg,var(--accent),var(--accent-hover));
+    background: linear-gradient(135deg,var(--accent-fill),var(--accent-fill-hover));
     display: inline-flex; align-items: center; justify-content: center;
     font-size: .82rem; font-weight: 700; color: #fff; flex-shrink: 0;
   }
   .filter-btn { font-size:.8rem; padding:.3rem .8rem; }
-  .filter-btn.active-filter { background:var(--accent)!important; border-color:var(--accent)!important; color:#fff!important; }
+  .filter-btn.active-filter { background:var(--accent-fill)!important; border-color:var(--accent-fill)!important; color:#fff!important; }
   tr.client-row { cursor: pointer; transition: background .12s; }
-  tr.client-row:hover td { background: rgba(255,255,255,.03); }
+  tr.client-row:hover td { background: var(--surface-2); }
   .credits-preview { font-size:.82rem; color:var(--text-muted); margin-top:.25rem; }
   .credits-preview strong { color:var(--success); }
 </style>

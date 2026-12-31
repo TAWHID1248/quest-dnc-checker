@@ -6,8 +6,8 @@
 <style>
   .stat-card { cursor: default; }
   .revenue-card {
-    background: linear-gradient(135deg, rgba(91,76,240,.15) 0%, rgba(91,76,240,.05) 100%);
-    border: 1px solid rgba(91,76,240,.35);
+    background: linear-gradient(135deg, rgba(var(--accent-rgb),.15) 0%, rgba(var(--accent-rgb),.05) 100%);
+    border: 1px solid rgba(var(--accent-rgb),.35);
   }
   .mini-avatar {
     width: 30px; height: 30px; border-radius: 50%;
@@ -36,7 +36,7 @@
     <h4 class="fw-bold mb-1" style="color:var(--text);">Admin Dashboard</h4>
     <p class="mb-0" style="color:var(--text-muted);font-size:.875rem;">Full platform overview</p>
   </div>
-  <span class="badge" style="background:rgba(91,76,240,.15);color:var(--accent-hover);border:1px solid rgba(91,76,240,.3);font-size:.75rem;padding:.4rem .8rem;">
+  <span class="badge" style="background:rgba(var(--accent-rgb),.15);color:var(--accent-hover);border:1px solid rgba(var(--accent-rgb),.3);font-size:.75rem;padding:.4rem .8rem;">
     <i class="bi bi-shield-fill me-1"></i>Admin Mode
   </span>
 </div>
@@ -51,7 +51,7 @@
           <div class="stat-value">${{ monthly_revenue|floatformat:2 }}</div>
           <div class="mt-1" style="font-size:.75rem;color:var(--text-muted);">this month</div>
         </div>
-        <div class="stat-icon" style="background:rgba(91,76,240,.2);color:var(--accent);">
+        <div class="stat-icon" style="background:rgba(var(--accent-rgb),.2);color:var(--accent);">
           <i class="bi bi-currency-dollar"></i>
         </div>
       </div>
@@ -65,7 +65,7 @@
           <div class="stat-value">${{ total_revenue|floatformat:2 }}</div>
           <div class="mt-1" style="font-size:.75rem;color:var(--text-muted);">all time</div>
         </div>
-        <div class="stat-icon" style="background:rgba(21,122,60,.15);color:var(--success);">
+        <div class="stat-icon" style="background:rgba(var(--success-rgb),.15);color:var(--success);">
           <i class="bi bi-graph-up-arrow"></i>
         </div>
       </div>
@@ -79,7 +79,7 @@
           <div class="stat-value">{{ total_clients }}</div>
           <div class="mt-1" style="font-size:.75rem;color:var(--success);">{{ active_clients }} active</div>
         </div>
-        <div class="stat-icon" style="background:rgba(138,90,0,.15);color:var(--warning);">
+        <div class="stat-icon" style="background:rgba(var(--warning-rgb),.15);color:var(--warning);">
           <i class="bi bi-people"></i>
         </div>
       </div>
@@ -93,7 +93,7 @@
           <div class="stat-value {% if open_tickets > 0 %}text-warning{% endif %}">{{ open_tickets }}</div>
           <div class="mt-1" style="font-size:.75rem;color:var(--text-muted);">{{ total_scrubs }} total scrubs</div>
         </div>
-        <div class="stat-icon" style="background:rgba(194,43,47,.15);color:var(--danger);">
+        <div class="stat-icon" style="background:rgba(var(--danger-rgb),.15);color:var(--danger);">
           <i class="bi bi-headset"></i>
         </div>
       </div>

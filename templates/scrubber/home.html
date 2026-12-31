@@ -15,7 +15,7 @@
   }
   .drop-zone:hover, .drop-zone.drag-over {
     border-color: var(--accent);
-    background: rgba(91,76,240,.05);
+    background: rgba(var(--accent-rgb),.05);
   }
   .drop-zone .drop-icon {
     font-size: 2.5rem;
@@ -43,7 +43,7 @@
   }
   .scrub-check-card:has(input:checked) {
     border-color: var(--accent);
-    background: rgba(91,76,240,.08);
+    background: rgba(var(--accent-rgb),.08);
   }
   .scrub-check-card .check-title {
     font-weight: 600;

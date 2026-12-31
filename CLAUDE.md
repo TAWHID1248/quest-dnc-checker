@@ -244,7 +244,8 @@ Tests: `billing/tests_credits.py` (the concurrency tests need PostgreSQL), `scru
 
 ## Look and dashboard
 
-- Light theme in `static/css/theme.css`. Templates use its variables (`var(--text-muted)`, `var(--accent)`, ...),
+- Light and dark theme in `static/css/theme.css`; `static/js/theme.js` follows the device until the user picks a mode
+  (kept in `localStorage`). White text goes on `--accent-fill`, not `--accent`, which is pale in dark mode. Templates use its variables (`var(--text-muted)`, `var(--accent)`, ...),
   never fixed colours. Emails keep fixed colours, because mail clients ignore variables.
 - `accounts/dashboard.py`: figures for the dashboard and `/jobs/` (Job History), across all services.
 - Charts: `static/js/dashboard.js` (plain SVG). Each service has one fixed colour (`--svc-*`), checked for colour-blind readers.

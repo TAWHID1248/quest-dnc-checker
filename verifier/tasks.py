@@ -19,13 +19,12 @@ from datetime import timedelta
 
 from celery import shared_task
 from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.mail import send_mail
 from django.utils import timezone
 
 from billing.credits import InsufficientCreditsError, final_cost, hold_credits, max_cost
+from quest_dnc.alerts import alert_admins
 from scrubber.phone import is_excel, normalize_e164, parse_file
 from scrubber.results import build_result_file
 from scrubber.services import close_job, complete_job
@@ -48,20 +47,6 @@ UNAVAILABLE = f'This check is temporarily unavailable. {RETURNED} Please try aga
 
 class JobError(Exception):
     """Ends the job; the message is shown to the user."""
-
-
-def alert_admins(key, subject, body, every=6 * 3600) -> None:
-    """Email active admins, at most once per `every` seconds for each key."""
-    logger.error('%s — %s', subject, body)
-    try:
-        if not cache.add(f'verify_alert_{key}', 1, every):
-            return
-    except Exception:
-        pass                                # no cache: better a repeat than silence
-    User = get_user_model()
-    emails = list(User.objects.filter(role=User.Role.ADMIN, is_active=True).values_list('email', flat=True))
-    if emails:
-        send_mail(f'[CheckDNC] {subject}', body, settings.DEFAULT_FROM_EMAIL, emails, fail_silently=True)
 
 
 def _fail(job, message) -> None:

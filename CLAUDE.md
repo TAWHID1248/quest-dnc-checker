@@ -104,7 +104,7 @@ Credits reserved for a running job (`reference` = job id, unique). Already subtr
 Invariant for ledger-funded balances: sum(ledger) == `user.credits` + active holds.
 
 ### `billing.Payment`
-One purchase. `provider` CHECKOUT_PAGE | STRIPE | PAYPAL (legacy) | MANUAL. Idempotency keys for
+One purchase. `provider` CHECKOUT_PAGE | STRIPE | CRYPTO | PAYPAL (legacy) | MANUAL. Idempotency keys for
 fulfilment (both unique): `checkoutpage_payment_id` and `stripe_session_id`. `stripe_pi_id` is the
 PaymentIntent (Checkout Page charges through Stripe, so it is filled for both). `provider_ref`
 returns whichever provider reference the row has.
@@ -294,6 +294,16 @@ Tests: `billing/tests_credits.py` (the concurrency tests need PostgreSQL), `scru
     empty the modal shows the Card option as "Coming soon". Sandbox = `pk_test_/sk_test_` keys.
   - Local webhook testing: `stripe listen --forward-to localhost:8000/billing/webhook/`.
   - Tests: `billing/tests.py` (Stripe SDK mocked; run with a SQLite settings override).
+- **Crypto (NOWPayments, `billing/nowpayments.py` client + `billing/crypto.py` rules):** shown when
+  `NOWPAYMENTS_API_KEY` and `NOWPAYMENTS_IPN_SECRET` are set. `/billing/crypto/` creates a `CryptoOrder`
+  and redirects to its hosted invoice; one invoice can collect several `CryptoPayment`s.
+  - Webhook `/billing/webhook/nowpayments/`: HMAC-SHA512 of the key-sorted body; the payment is then
+    re-fetched from their API. Credits are granted once per order (`Payment.crypto_order_id` unique).
+  - Underpaid, repeated, wrong-coin, extra or refunded payments never grant credits: the order goes to
+    REVIEW and admins are emailed. Resolve in Django admin → Crypto orders (Approve / Close).
+  - Beat task `recheck_crypto_payments` (10 min) covers missed callbacks and payments made after expiry.
+  - `NOWPAYMENTS_SANDBOX=True` only with sandbox keys; sandbox payments are free.
+  - Tests: `billing/tests_crypto.py` (API mocked).
 - **Manual:** the modal also offers a prefilled WhatsApp chat (tier, price, account email);
   an admin then grants credits via the admin panel.
 - **Invoices:** every credit grant creates a `billing.Invoice` (card purchases link it to the

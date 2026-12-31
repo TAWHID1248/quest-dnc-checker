@@ -159,6 +159,11 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': 20.0,
         'options': {'expires': 20},     # do not pile up while the worker is down
     },
+    'recheck-crypto-payments': {
+        'task': 'billing.tasks.recheck_crypto_payments',
+        'schedule': 600.0,
+        'options': {'expires': 600},
+    },
     'check-checknumber-balance': {
         'task': 'verifier.tasks.check_balance',
         'schedule': crontab(minute=30),
@@ -271,6 +276,12 @@ CHECKOUTPAGE_LEGACY_PAGE_URLS = {
 # Test-mode payments on Checkout Page are free. Keep this False in production
 # or anyone could get credits from a page left in test mode.
 CHECKOUTPAGE_ALLOW_TEST_PAYMENTS = config('CHECKOUTPAGE_ALLOW_TEST_PAYMENTS', default=False, cast=bool)
+
+# Crypto payments (nowpayments.io). Hidden until both the key and the IPN secret are set.
+NOWPAYMENTS_API_KEY = config('NOWPAYMENTS_API_KEY', default='')
+NOWPAYMENTS_IPN_SECRET = config('NOWPAYMENTS_IPN_SECRET', default='')
+# Sandbox payments are free, so this must stay False in production.
+NOWPAYMENTS_SANDBOX = config('NOWPAYMENTS_SANDBOX', default=False, cast=bool)
 
 # Google OAuth 2.0 ("Sign in with Google"). Create a Web application client at
 # https://console.cloud.google.com/apis/credentials and add

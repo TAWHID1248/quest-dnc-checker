@@ -21,7 +21,9 @@ from .checkoutpage_utils import (
     retrieve_payment,
     verify_webhook_signature,
 )
-from .models import Invoice, Payment
+from .crypto import refresh_payment, start_order
+from .models import CryptoOrder, Invoice, Payment
+from .nowpayments import NowPaymentsError, nowpayments_enabled, verify_signature
 from .packages import PRICING_TIERS, get_tier
 from .pdf import render_invoice_pdf
 from .services import fulfil_checkout_session, fulfil_checkoutpage_payment
@@ -53,6 +55,10 @@ def billing_home(request):
         'tiers': tiers,
         'recent_payments': recent_payments,
         'card_enabled': any(t['card'] for t in tiers),
+        'crypto_enabled': nowpayments_enabled(),
+        'open_crypto_orders': CryptoOrder.objects.filter(
+            user=request.user, status__in=(CryptoOrder.Status.CONFIRMING, CryptoOrder.Status.REVIEW),
+        ),
     })
 
 
@@ -283,4 +289,70 @@ def checkoutpage_webhook(request):
         logger.exception("Error fulfilling Checkout Page payment %s", payment_id)
         return HttpResponse(status=500)
 
+    return JsonResponse({'received': True})
+
+
+# ── Crypto checkout (NOWPayments) ────────────────────────────────────────────
+
+@login_required
+@require_POST
+def create_crypto_checkout(request):
+    """Send the buyer to a hosted NOWPayments invoice for the chosen package."""
+    tier = get_tier(request.POST.get('tier', ''))
+    if tier is None:
+        return HttpResponseBadRequest('Unknown pricing tier')
+    if not nowpayments_enabled():
+        messages.error(request, 'Crypto payments are not available right now. Please contact us on WhatsApp.')
+        return redirect('billing:home')
+    try:
+        order = start_order(
+            request.user, tier,
+            ipn_url=settings.SITE_URL + reverse('billing:nowpayments_webhook'),
+            return_url=lambda order_id: request.build_absolute_uri(reverse('billing:crypto_return', args=[order_id])),
+            cancel_url=request.build_absolute_uri(reverse('billing:home')),
+        )
+    except NowPaymentsError:
+        logger.exception('Could not create a crypto invoice for user %s', request.user.pk)
+        messages.error(request, 'Could not start the crypto payment. Please try again or contact us.')
+        return redirect('billing:home')
+    return redirect(order.invoice_url, permanent=False)
+
+
+@login_required
+def crypto_return(request, order_id):
+    """Where NOWPayments sends the buyer afterwards. Only reports; the webhook grants credits."""
+    order = get_object_or_404(CryptoOrder, order_id=order_id, user=request.user)
+    if order.status == CryptoOrder.Status.PAID:
+        messages.success(request, f'Payment received — {order.credits:,} credits added. '
+                                  f'Your balance is now {request.user.credits:,.0f} credits.')
+    elif order.status == CryptoOrder.Status.REVIEW:
+        messages.warning(request, f'We received a payment for order {order.order_id}, but it needs a manual check. '
+                                  'Our team has been notified.')
+    else:
+        messages.info(request, 'Your crypto payment is being confirmed on the blockchain. '
+                               'Your credits will be added automatically once it is complete.')
+    return redirect('billing:home')
+
+
+@csrf_exempt
+@require_POST
+def nowpayments_webhook(request):
+    """
+    NOWPayments → app. The signed body only tells us which payment changed; its
+    state is fetched from their API. Non-200 answers make NOWPayments try again.
+    """
+    if not verify_signature(request.body, request.META.get('HTTP_X_NOWPAYMENTS_SIG', '')):
+        logger.warning('NOWPayments webhook signature verification failed')
+        return HttpResponse(status=401)
+    event = json.loads(request.body)
+    if not isinstance(event, dict) or not event.get('payment_id'):
+        return JsonResponse({'received': True})     # payouts etc. are not used here
+    try:
+        refresh_payment(event['payment_id'], event.get('parent_payment_id') or '')
+    except NowPaymentsError:
+        logger.exception('Could not fetch NOWPayments payment %s', event['payment_id'])
+        return HttpResponse(status=503)
+    except Exception:
+        logger.exception('Error handling NOWPayments payment %s', event['payment_id'])
+        return HttpResponse(status=500)
     return JsonResponse({'received': True})

@@ -15,8 +15,14 @@ urlpatterns = [
     path('checkout/success/', views.checkout_success, name='checkout_success'),
     path('checkout/cancel/', views.checkout_cancel, name='checkout_cancel'),
 
+    # Crypto checkout (NOWPayments hosted invoice)
+    path('crypto/', views.create_crypto_checkout, name='create_crypto_checkout'),
+    path('crypto/return/<str:order_id>/', views.crypto_return, name='crypto_return'),
+
     # Stripe → app (csrf_exempt; signature-verified inside the view)
     path('webhook/', views.stripe_webhook, name='stripe_webhook'),
     # Checkout Page → app (csrf_exempt; signature-verified inside the view)
     path('webhook/checkoutpage/', views.checkoutpage_webhook, name='checkoutpage_webhook'),
+    # NOWPayments → app (csrf_exempt; signature-verified inside the view)
+    path('webhook/nowpayments/', views.nowpayments_webhook, name='nowpayments_webhook'),
 ]

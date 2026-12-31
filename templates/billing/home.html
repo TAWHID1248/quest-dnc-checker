@@ -37,7 +37,15 @@
     color:#fff; font-weight:700; font-size:.9rem;
   }
   .btn-card-pay:hover { background:#2f6fd6; border-color:#2f6fd6; color:#fff; }
-  .btn-card-pay i { font-size:1.05rem; }
+  .btn-card-pay i, .btn-crypto-pay i { font-size:1.05rem; }
+  .btn-crypto-pay {
+    display:flex; align-items:center; justify-content:center; gap:.6rem;
+    width:100%; padding:.65rem 1rem; margin-bottom:.75rem;
+    background:#161b22; border:1px solid #d29922; border-radius:8px;
+    color:#e6edf3; font-weight:700; font-size:.9rem;
+  }
+  .btn-crypto-pay:hover { background:#2a2a1a; border-color:#d29922; color:#fff; }
+  .btn-crypto-pay i { color:#d29922; }
   .pay-divider { text-align:center; font-size:.72rem; color:#6e7681; margin:.25rem 0 .9rem; letter-spacing:.06em; text-transform:uppercase; }
 
   /* Coming-soon payment options */
@@ -69,6 +77,20 @@
     <i class="bi bi-file-earmark-text me-1"></i>My Invoices
   </a>
 </div>
+
+{% if open_crypto_orders %}
+<div class="card mb-4">
+  <div class="card-header py-3"><h6 class="mb-0 fw-semibold">Crypto payments in progress</h6></div>
+  <ul class="list-group list-group-flush small">
+    {% for o in open_crypto_orders %}
+    <li class="list-group-item bg-transparent d-flex flex-wrap justify-content-between gap-2">
+      <span><span class="font-monospace">{{ o.order_id }}</span> · {{ o.tier_name }} ${{ o.price|floatformat }}</span>
+      <span class="text-secondary">{% if o.status == 'review' %}Being checked by our team{% else %}Confirming on the blockchain; credits are added automatically{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
 
 <!-- ── Pricing tiers ──────────────────────────────────────── -->
 <div class="row g-4 mb-5">
@@ -191,9 +213,9 @@
 
         <!-- ── Card (hosted checkout) ────── -->
         {% if card_enabled %}
-        <form method="post" action="{% url 'billing:create_checkout' %}" id="card-checkout-form">
+        <form method="post" action="{% url 'billing:create_checkout' %}" id="card-checkout-form" class="checkout-form">
           {% csrf_token %}
-          <input type="hidden" name="tier" id="checkout-tier" value="">
+          <input type="hidden" name="tier" class="checkout-tier" value="">
           <button type="submit" class="btn btn-card-pay" id="card-pay-btn">
             <i class="bi bi-credit-card"></i>Pay with Card
             <span style="font-weight:500;opacity:.85;font-size:.8rem;">(Visa, Mastercard, Amex)</span>
@@ -206,13 +228,25 @@
         </div>
         {% endif %}
 
+        <!-- ── Crypto (NOWPayments hosted invoice) ── -->
+        {% if crypto_enabled %}
+        <form method="post" action="{% url 'billing:create_crypto_checkout' %}" class="checkout-form">
+          {% csrf_token %}
+          <input type="hidden" name="tier" class="checkout-tier" value="">
+          <button type="submit" class="btn btn-crypto-pay">
+            <i class="bi bi-currency-bitcoin"></i>Pay with Crypto
+            <span style="font-weight:500;opacity:.85;font-size:.8rem;">(USDT, BTC, ETH and more)</span>
+          </button>
+        </form>
+        {% endif %}
+
         <!-- ── PayPal (coming soon) ─────────────── -->
         <div class="pay-option">
           <i class="bi bi-paypal"></i>PayPal
           <span class="soon-badge">Coming soon</span>
         </div>
 
-        {% if card_enabled %}<div class="pay-divider" id="card-divider">or pay manually</div>{% endif %}
+        {% if card_enabled or crypto_enabled %}<div class="pay-divider" id="card-divider">or pay manually</div>{% endif %}
 
         <!-- ── Contact us (WhatsApp) ─────────────── -->
         <a id="wa-chat-btn" class="btn btn-whatsapp w-100 fw-semibold py-2" href="#" target="_blank" rel="noopener">
@@ -247,15 +281,15 @@
     document.getElementById('modal-tier-name').textContent = tier.name + ' Plan';
     document.getElementById('modal-credits').textContent   = tier.credits;
     document.getElementById('modal-price').textContent     = '$' + tier.price;
-    var tierInput = document.getElementById('checkout-tier');
-    if (tierInput) tierInput.value = tier.name;
+    document.querySelectorAll('.checkout-tier').forEach(function (el) { el.value = tier.name; });
     document.getElementById('modal-breakdown').textContent = btn.getAttribute('data-breakdown');
 
     /* Card is offered only for packages that have a checkout page */
     var byCard = btn.getAttribute('data-card') === '1';
-    ['card-checkout-form', 'card-divider'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.style.display = byCard ? '' : 'none';
+    var cryptoOn = {{ crypto_enabled|yesno:'true,false' }};
+    [['card-checkout-form', byCard], ['card-divider', byCard || cryptoOn]].forEach(function (item) {
+      var el = document.getElementById(item[0]);
+      if (el) el.style.display = item[1] ? '' : 'none';
     });
 
     var msg = 'Hi! I want to buy the ' + tier.name + ' plan (' + tier.credits +
@@ -296,14 +330,13 @@
 
   document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('modal-close-btn').addEventListener('click', closePurchaseModal);
-    var form = document.getElementById('card-checkout-form');
-    if (form) {
+    document.querySelectorAll('.checkout-form').forEach(function (form) {
       form.addEventListener('submit', function() {
-        var btn = document.getElementById('card-pay-btn');
+        var btn = form.querySelector('button');
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Redirecting to secure checkout…';
       });
-    }
+    });
   });
 </script>
 {% endblock %}

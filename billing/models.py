@@ -216,6 +216,7 @@ class Payment(models.Model):
     class Provider(models.TextChoices):
         STRIPE = 'stripe', 'Stripe'
         CHECKOUT_PAGE = 'checkoutpage', 'Checkout Page'
+        CRYPTO = 'crypto', 'Crypto (NOWPayments)'
         PAYPAL = 'paypal', 'PayPal'
         MANUAL = 'manual', 'Manual'
 
@@ -245,6 +246,10 @@ class Payment(models.Model):
         max_length=64, unique=True, null=True, blank=True,
         help_text='Checkout Page payment ID (idempotency key for credit grants)',
     )
+    crypto_order_id = models.CharField(
+        max_length=20, unique=True, null=True, blank=True,
+        help_text='CryptoOrder ID (idempotency key for credit grants)',
+    )
     paypal_order_id = models.CharField(
         max_length=255, unique=True, null=True, blank=True,
         help_text='Legacy PayPal Order ID (PayPal removed Aug 2026)',
@@ -267,9 +272,64 @@ class Payment(models.Model):
     @property
     def provider_ref(self):
         """The provider-side reference to show staff (whichever one this payment has)."""
-        return self.checkoutpage_payment_id or self.paypal_order_id or self.stripe_pi_id or ''
+        return self.checkoutpage_payment_id or self.crypto_order_id or self.paypal_order_id or self.stripe_pi_id or ''
 
     def save(self, *args, **kwargs):
         if not self.payment_id:
             self.payment_id = _generate_id('PAY')
         super().save(*args, **kwargs)
+
+
+def _crypto_order_id():
+    return _generate_id('CRY', 12)
+
+
+class CryptoOrder(models.Model):
+    """A package being bought with crypto. Only billing/crypto.py changes it."""
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Waiting for payment'
+        CONFIRMING = 'confirming', 'Confirming'
+        PAID = 'paid', 'Paid'
+        REVIEW = 'review', 'Needs review'
+        FAILED = 'failed', 'Expired or failed'
+        CLOSED = 'closed', 'Closed by admin'
+
+    order_id = models.CharField(max_length=20, unique=True, editable=False, default=_crypto_order_id)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='crypto_orders')
+    # Copied from the package, so a later price change does not affect open orders.
+    tier_name = models.CharField(max_length=50)
+    price = models.DecimalField(max_digits=10, decimal_places=2, help_text='USD')
+    credits = models.PositiveIntegerField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    review_reason = models.TextField(blank=True)
+    invoice_id = models.CharField(max_length=32, blank=True, help_text='NOWPayments invoice ID')
+    invoice_url = models.URLField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['user', 'status'])]
+
+    def __str__(self):
+        return f'{self.order_id} — {self.tier_name} ${self.price} ({self.get_status_display()})'
+
+
+class CryptoPayment(models.Model):
+    """One NOWPayments payment on an order's invoice, as last seen through their API."""
+    order = models.ForeignKey(CryptoOrder, on_delete=models.CASCADE, related_name='payments')
+    np_payment_id = models.CharField(max_length=32, unique=True)
+    parent_payment_id = models.CharField(max_length=32, blank=True, help_text='Set on repeated / wrong-coin deposits')
+    status = models.CharField(max_length=20)
+    pay_currency = models.CharField(max_length=32, blank=True)
+    pay_amount = models.DecimalField(max_digits=40, decimal_places=18, default=0)
+    actually_paid = models.DecimalField(max_digits=40, decimal_places=18, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    checked_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f'{self.np_payment_id} ({self.status})'

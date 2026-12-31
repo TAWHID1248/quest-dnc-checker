@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -17,29 +17,30 @@
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
   />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/index.css" />
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}" />
   <style>
     body {
-      background: #010409;
-      color: #e6edf3;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: var(--page);
+      color: var(--text);
     }
     .legal-topbar {
-      background: #0d1117;
-      border-bottom: 1px solid #21262d;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
     }
     .legal-brand {
       display: flex;
       align-items: center;
       gap: 0.6rem;
       text-decoration: none;
-      color: #e6edf3;
+      color: var(--text);
       font-weight: 700;
       font-size: 1.05rem;
     }
     .legal-brand .brand-icon {
       width: 32px;
       height: 32px;
-      background: #3b82f6;
+      background: var(--accent);
       border-radius: 8px;
       display: flex;
       align-items: center;
@@ -47,8 +48,8 @@
       font-size: 1rem;
     }
     .legal-card {
-      background: #0d1117;
-      border: 1px solid #21262d;
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 12px;
     }
     .legal-card h1 {
@@ -57,21 +58,21 @@
     }
     .legal-updated {
       font-size: 0.85rem;
-      color: #6e7681;
+      color: var(--text-muted);
     }
     .legal-card h2 {
       font-size: 1.1rem;
       font-weight: 600;
-      color: #e6edf3;
+      color: var(--text);
       margin-top: 2.25rem;
       margin-bottom: 0.75rem;
       padding-top: 1.25rem;
-      border-top: 1px solid #21262d;
+      border-top: 1px solid var(--border);
     }
     .legal-card p,
     .legal-card li {
       font-size: 0.9rem;
-      color: #8b949e;
+      color: var(--text-2);
       line-height: 1.7;
     }
     .legal-card ul {
@@ -81,27 +82,27 @@
       margin-bottom: 0.35rem;
     }
     .legal-card a {
-      color: #3b82f6;
+      color: var(--accent);
       text-decoration: none;
     }
     .legal-card a:hover {
       text-decoration: underline;
     }
     .legal-card strong {
-      color: #c9d1d9;
+      color: var(--text);
     }
     .legal-footer {
       font-size: 0.8rem;
-      color: #6e7681;
+      color: var(--text-muted);
       text-align: center;
     }
-    .legal-footer a { color: #3b82f6; text-decoration: none; }
+    .legal-footer a { color: var(--accent); text-decoration: none; }
   </style>
 </head>
 <body>
   <nav class="legal-topbar px-3 px-md-4 py-3 d-flex align-items-center justify-content-between">
     <a href="/" class="legal-brand">
-      <div class="brand-icon"><i class="bi bi-shield-check text-white"></i></div>
+      <div class="brand-icon"><i class="bi bi-shield-check"></i></div>
       CheckDNC
     </a>
     <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-outline-secondary">

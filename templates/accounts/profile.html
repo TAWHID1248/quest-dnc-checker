@@ -4,9 +4,9 @@
 
 {% block extra_css %}
 <style>
-  .nav-tabs { border-bottom: 1px solid #21262d; }
+  .nav-tabs { border-bottom: 1px solid var(--border); }
   .nav-tabs .nav-link {
-    color: #6e7681;
+    color: var(--text-muted);
     border: none;
     border-bottom: 2px solid transparent;
     padding: .65rem 1.1rem;
@@ -15,14 +15,14 @@
     border-radius: 0;
     background: transparent;
   }
-  .nav-tabs .nav-link:hover { color: #e6edf3; border-bottom-color: #30363d; }
-  .nav-tabs .nav-link.active { color: #e6edf3; border-bottom-color: #3b82f6; background: transparent; }
-  .txn-debit  { color: #f85149; }
-  .txn-credit { color: #3fb950; }
+  .nav-tabs .nav-link:hover { color: var(--text); border-bottom-color: var(--border-strong); }
+  .nav-tabs .nav-link.active { color: var(--text); border-bottom-color: var(--accent); background: transparent; }
+  .txn-debit  { color: var(--danger); }
+  .txn-credit { color: var(--success); }
   .avatar-circle {
     width: 72px; height: 72px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
     display: flex; align-items: center; justify-content: center;
     font-size: 1.8rem; font-weight: 700; color: #fff;
   }
@@ -32,19 +32,19 @@
 {% block content %}
 
 <!-- ── Profile header ───────────────────────────── -->
-<div class="d-flex align-items-center gap-3 mb-4">
-  <div class="avatar-circle">{{ user.display_name|first|upper }}</div>
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+  <div class="avatar-circle flex-shrink-0">{{ user.display_name|first|upper }}</div>
   <div>
-    <h5 class="fw-bold mb-0" style="color:#e6edf3;">{{ user.display_name }}</h5>
-    <div style="color:#6e7681;font-size:.875rem;">{{ user.email }}</div>
+    <h5 class="fw-bold mb-0" style="color:var(--text);">{{ user.display_name }}</h5>
+    <div style="color:var(--text-muted);font-size:.875rem;">{{ user.email }}</div>
     <span class="badge mt-1 {% if user.is_admin %}bg-primary{% elif user.is_staff_member %}bg-info{% else %}bg-secondary{% endif %}">
       {{ user.get_role_display }}
     </span>
   </div>
   <div class="ms-auto text-end">
-    <div style="font-size:.75rem;color:#6e7681;">Credit Balance</div>
-    <div style="font-size:1.75rem;font-weight:700;color:#3fb950;line-height:1;">{{ user.credits|floatformat:0 }}</div>
-    <div style="font-size:.75rem;color:#6e7681;">credits</div>
+    <div style="font-size:.75rem;color:var(--text-muted);">Credit Balance</div>
+    <div style="font-size:1.75rem;font-weight:700;color:var(--success);line-height:1;">{{ user.credits|floatformat:"0g" }}</div>
+    <div style="font-size:.75rem;color:var(--text-muted);">credits</div>
   </div>
 </div>
 
@@ -75,7 +75,7 @@
           {% csrf_token %}
           {% for field in form %}
           <div class="mb-3">
-            <label for="{{ field.id_for_label }}" class="form-label" style="font-size:.85rem;color:#8b949e;">
+            <label for="{{ field.id_for_label }}" class="form-label" style="font-size:.85rem;color:var(--text-2);">
               {{ field.label }}
             </label>
             {{ field }}
@@ -84,11 +84,11 @@
             {% endif %}
           </div>
           {% endfor %}
-          <hr style="border-color:#21262d;">
+          <hr style="border-color:var(--border);">
           <div class="mb-3">
-            <label class="form-label" style="font-size:.85rem;color:#8b949e;">Email address</label>
+            <label class="form-label" style="font-size:.85rem;color:var(--text-2);">Email address</label>
             <input type="email" class="form-control" value="{{ user.email }}" disabled>
-            <div class="mt-1" style="font-size:.75rem;color:#6e7681;">Contact support to change your email address.</div>
+            <div class="mt-1" style="font-size:.75rem;color:var(--text-muted);">Contact support to change your email address.</div>
           </div>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </form>
@@ -103,24 +103,24 @@
       </div>
       <div class="card-body p-4">
         <dl style="font-size:.875rem;">
-          <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #21262d;">
-            <dt style="color:#6e7681;font-weight:400;">Member since</dt>
+          <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid var(--border);">
+            <dt style="color:var(--text-muted);font-weight:400;">Member since</dt>
             <dd class="mb-0">{{ user.date_joined|date:"F j, Y" }}</dd>
           </div>
-          <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #21262d;">
-            <dt style="color:#6e7681;font-weight:400;">Account role</dt>
+          <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid var(--border);">
+            <dt style="color:var(--text-muted);font-weight:400;">Account role</dt>
             <dd class="mb-0">
               <span class="badge {% if user.is_admin %}bg-primary{% elif user.is_staff_member %}bg-info{% else %}bg-secondary{% endif %}">
                 {{ user.get_role_display }}
               </span>
             </dd>
           </div>
-          <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid #21262d;">
-            <dt style="color:#6e7681;font-weight:400;">Credits</dt>
-            <dd class="mb-0" style="color:#3fb950;font-weight:600;">{{ user.credits|floatformat:0 }}</dd>
+          <div class="d-flex justify-content-between py-2" style="border-bottom:1px solid var(--border);">
+            <dt style="color:var(--text-muted);font-weight:400;">Credits</dt>
+            <dd class="mb-0" style="color:var(--success);font-weight:600;">{{ user.credits|floatformat:"0g" }}</dd>
           </div>
           <div class="d-flex justify-content-between py-2">
-            <dt style="color:#6e7681;font-weight:400;">Last login</dt>
+            <dt style="color:var(--text-muted);font-weight:400;">Last login</dt>
             <dd class="mb-0">{{ user.last_login|date:"M j, Y g:i A"|default:"—" }}</dd>
           </div>
         </dl>
@@ -134,7 +134,7 @@
 <div class="card">
   <div class="card-header py-3 d-flex justify-content-between align-items-center">
     <h6 class="mb-0 fw-semibold">Credit Transaction History</h6>
-    <span style="font-size:.8rem;color:#6e7681;">Last 50 transactions</span>
+    <span style="font-size:.8rem;color:var(--text-muted);">Last 50 transactions</span>
   </div>
   <div class="table-responsive">
     <table class="table mb-0 align-middle" style="font-size:.85rem;">
@@ -152,19 +152,19 @@
       <tbody>
         {% for txn in credit_history %}
         <tr>
-          <td><span style="font-family:monospace;color:#3b82f6;font-size:.78rem;">{{ txn.transaction_id }}</span></td>
+          <td><span style="font-family:monospace;color:var(--accent);font-size:.78rem;">{{ txn.transaction_id }}</span></td>
           <td>
             {% if txn.type == 'purchase' %}
-              <span class="badge" style="background:#1a3a2a;color:#3fb950;">Purchase</span>
+              <span class="badge" style="background:var(--success-soft);color:var(--success);">Purchase</span>
             {% elif txn.type == 'usage' %}
-              <span class="badge" style="background:#2a1a1a;color:#f85149;">Usage</span>
+              <span class="badge" style="background:var(--danger-soft);color:var(--danger);">Usage</span>
             {% elif txn.type == 'refund' %}
-              <span class="badge" style="background:#1a2a3a;color:#3b82f6;">Refund</span>
+              <span class="badge" style="background:var(--accent-soft);color:var(--accent);">Refund</span>
             {% else %}
               <span class="badge bg-secondary">{{ txn.get_type_display }}</span>
             {% endif %}
           </td>
-          <td style="color:#8b949e;">
+          <td style="color:var(--text-2);">
             {% if txn.service %}
               {{ txn.service|upper }} check · {{ txn.note }}
             {% elif txn.scrub_job %}
@@ -180,15 +180,15 @@
           <td class="text-end fw-semibold {% if txn.amount >= 0 %}txn-credit{% else %}txn-debit{% endif %}">
             {% if txn.amount >= 0 %}+{% endif %}{{ txn.amount|floatformat:0 }}
           </td>
-          <td class="text-end" style="color:#8b949e;">{{ txn.balance_after|floatformat:0|default:"—" }}</td>
-          <td class="text-end" style="color:#6e7681;">
+          <td class="text-end" style="color:var(--text-2);">{{ txn.balance_after|floatformat:0|default:"—" }}</td>
+          <td class="text-end" style="color:var(--text-muted);">
             {% if txn.price %} ${{ txn.price }} {% else %} — {% endif %}
           </td>
-          <td class="text-end" style="color:#6e7681;white-space:nowrap;">{{ txn.created_at|date:"M d, Y" }}</td>
+          <td class="text-end" style="color:var(--text-muted);white-space:nowrap;">{{ txn.created_at|date:"M d, Y" }}</td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" class="text-center py-5" style="color:#6e7681;">
+          <td colspan="7" class="text-center py-5" style="color:var(--text-muted);">
             <i class="bi bi-clock-history fs-2 d-block mb-2"></i>No transactions yet.
           </td>
         </tr>

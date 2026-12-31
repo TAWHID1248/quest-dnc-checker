@@ -7,26 +7,26 @@
   .status-tabs { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1.25rem; }
   .stab {
     padding:.35rem .9rem; border-radius:20px; font-size:.8rem; font-weight:600;
-    border:1px solid #21262d; color:#6e7681; text-decoration:none; transition:.15s;
+    border:1px solid var(--border); color:var(--text-muted); text-decoration:none; transition:.15s;
   }
-  .stab:hover { color:#e6edf3; border-color:#30363d; }
+  .stab:hover { color:var(--text); border-color:var(--border-strong); }
   .stab.active { color:#fff; }
-  .stab-all.active    { background:#21262d; border-color:#30363d; color:#e6edf3; }
-  .stab-open.active   { background:#1a3a2a; border-color:#3fb950; color:#3fb950; }
-  .stab-in_progress.active { background:#1a2a3a; border-color:#3b82f6; color:#3b82f6; }
-  .stab-waiting.active { background:#2a2a1a; border-color:#d29922; color:#d29922; }
-  .stab-resolved.active, .stab-closed.active { background:#21262d; border-color:#6e7681; color:#6e7681; }
-  .count-pill { font-size:.68rem; background:#21262d; border-radius:10px; padding:.1rem .45rem; margin-left:.3rem; }
+  .stab-all.active    { background:var(--surface-3); border-color:var(--border-strong); color:var(--text); }
+  .stab-open.active   { background:var(--success-soft); border-color:var(--success); color:var(--success); }
+  .stab-in_progress.active { background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  .stab-waiting.active { background:var(--warning-soft); border-color:var(--warning); color:var(--warning); }
+  .stab-resolved.active, .stab-closed.active { background:var(--surface-3); border-color:var(--text-muted); color:var(--text-muted); }
+  .count-pill { font-size:.68rem; background:var(--surface-3); border-radius:10px; padding:.1rem .45rem; margin-left:.3rem; }
   .priority-badge,.status-badge { font-size:.72rem; padding:.2rem .6rem; border-radius:20px; font-weight:600; }
-  .p-urgent { background:#3a1218;color:#f85149; }
-  .p-high   { background:#3a2a10;color:#d29922; }
-  .p-medium { background:#1a2a3a;color:#3b82f6; }
-  .p-low    { background:#1a2e1a;color:#3fb950; }
-  .s-open        { background:#1a3a2a;color:#3fb950; }
-  .s-in_progress { background:#1a2a3a;color:#3b82f6; }
-  .s-waiting     { background:#2a2a1a;color:#d29922; }
-  .s-resolved,.s-closed { background:#21262d;color:#6e7681; }
-  .mini-avatar { width:28px;height:28px;border-radius:50%;background:#21262d;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:#e6edf3;flex-shrink:0; }
+  .p-urgent { background:var(--danger-soft);color:var(--danger); }
+  .p-high   { background:var(--warning-soft);color:var(--warning); }
+  .p-medium { background:var(--accent-soft);color:var(--accent); }
+  .p-low    { background:var(--success-soft);color:var(--success); }
+  .s-open        { background:var(--success-soft);color:var(--success); }
+  .s-in_progress { background:var(--accent-soft);color:var(--accent); }
+  .s-waiting     { background:var(--warning-soft);color:var(--warning); }
+  .s-resolved,.s-closed { background:var(--surface-3);color:var(--text-muted); }
+  .mini-avatar { width:28px;height:28px;border-radius:50%;background:var(--surface-3);display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:var(--text);flex-shrink:0; }
 </style>
 {% endblock %}
 
@@ -34,8 +34,8 @@
 
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
-    <h4 class="fw-bold mb-1" style="color:#e6edf3;">Support Tickets</h4>
-    <p class="mb-0" style="color:#6e7681;font-size:.875rem;">{{ counts.all }} total ticket{{ counts.all|pluralize }}</p>
+    <h4 class="fw-bold mb-1" style="color:var(--text);">Support Tickets</h4>
+    <p class="mb-0" style="color:var(--text-muted);font-size:.875rem;">{{ counts.all }} total ticket{{ counts.all|pluralize }}</p>
   </div>
 </div>
 
@@ -74,7 +74,7 @@
       {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
       <div class="flex-grow-1" style="min-width:200px;">
         <div class="input-group">
-          <span class="input-group-text" style="background:#161b22;border-color:#30363d;color:#6e7681;"><i class="bi bi-search"></i></span>
+          <span class="input-group-text" style="background:var(--surface-2);border-color:var(--border-strong);color:var(--text-muted);"><i class="bi bi-search"></i></span>
           <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search ticket ID, subject or email…">
         </div>
       </div>
@@ -110,23 +110,23 @@
         {% for t in tickets %}
         <tr>
           <td style="min-width:220px;">
-            <div style="font-weight:600;color:#e6edf3;">{{ t.subject|truncatechars:40 }}</div>
-            <div style="font-size:.75rem;color:#6e7681;font-family:monospace;">{{ t.ticket_id }}</div>
-            <div style="font-size:.75rem;color:#6e7681;margin-top:.2rem;">{{ t.description|truncatechars:60 }}</div>
+            <div style="font-weight:600;color:var(--text);">{{ t.subject|truncatechars:40 }}</div>
+            <div style="font-size:.75rem;color:var(--text-muted);font-family:monospace;">{{ t.ticket_id }}</div>
+            <div style="font-size:.75rem;color:var(--text-muted);margin-top:.2rem;">{{ t.description|truncatechars:60 }}</div>
           </td>
           <td>
             <div class="d-flex align-items-center gap-2">
               <div class="mini-avatar">{{ t.user.display_name|first|upper }}</div>
               <div>
-                <div style="font-size:.82rem;color:#e6edf3;">{{ t.user.display_name|truncatechars:18 }}</div>
-                <div style="font-size:.73rem;color:#6e7681;">{{ t.user.email|truncatechars:22 }}</div>
+                <div style="font-size:.82rem;color:var(--text);">{{ t.user.display_name|truncatechars:18 }}</div>
+                <div style="font-size:.73rem;color:var(--text-muted);">{{ t.user.email|truncatechars:22 }}</div>
               </div>
             </div>
           </td>
           <td class="text-center"><span class="priority-badge p-{{ t.priority }}">{{ t.get_priority_display }}</span></td>
           <td class="text-center"><span class="status-badge s-{{ t.status }}">{{ t.get_status_display }}</span></td>
-          <td class="text-end" style="color:#6e7681;white-space:nowrap;">{{ t.created_at|date:"M d, Y" }}</td>
-          <td class="text-end" style="color:#6e7681;white-space:nowrap;">{{ t.updated_at|date:"M d, Y" }}</td>
+          <td class="text-end" style="color:var(--text-muted);white-space:nowrap;">{{ t.created_at|date:"M d, Y" }}</td>
+          <td class="text-end" style="color:var(--text-muted);white-space:nowrap;">{{ t.updated_at|date:"M d, Y" }}</td>
           <td class="text-center" style="min-width:160px;">
             <form method="post" action="{% url 'admin_panel:ticket_status' t.id %}" class="d-flex gap-1 justify-content-center">
               {% csrf_token %}
@@ -143,7 +143,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" class="text-center py-5" style="color:#6e7681;">
+          <td colspan="7" class="text-center py-5" style="color:var(--text-muted);">
             <i class="bi bi-inbox fs-2 d-block mb-2"></i>
             No tickets found{% if status_filter %} with status "{{ status_filter }}"{% endif %}{% if q %} matching "{{ q }}"{% endif %}.
           </td>

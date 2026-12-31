@@ -5,61 +5,61 @@
 {% block extra_css %}
 <style>
   .tier-card {
-    background:#0d1117; border:1px solid #21262d; border-radius:14px;
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
     padding:2rem 1.75rem; position:relative; transition:border-color .2s,transform .2s; height:100%;
   }
-  .tier-card:hover { border-color:#30363d; transform:translateY(-3px); }
-  .tier-card.featured { border-color:#3b82f6; background:linear-gradient(180deg,rgba(59,130,246,.07) 0%,#0d1117 60%); }
-  .tier-badge { position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:#3b82f6; color:#fff; font-size:.72rem; font-weight:700; padding:.25rem .85rem; border-radius:20px; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
-  .tier-name   { font-size:1rem; font-weight:700; color:#e6edf3; }
-  .tier-price  { font-size:2.1rem; font-weight:800; color:#e6edf3; line-height:1; }
+  .tier-card:hover { border-color:var(--border-strong); transform:translateY(-3px); }
+  .tier-card.featured { border-color:var(--accent); background:linear-gradient(180deg,rgba(91,76,240,.07) 0%,var(--surface) 60%); }
+  .tier-badge { position:absolute; top:-12px; left:50%; transform:translateX(-50%); background:var(--accent); color:#fff; font-size:.72rem; font-weight:700; padding:.25rem .85rem; border-radius:20px; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; }
+  .tier-name   { font-size:1rem; font-weight:700; color:var(--text); }
+  .tier-price  { font-size:2.1rem; font-weight:800; color:var(--text); line-height:1; }
   .tier-price sup { font-size:1.2rem; font-weight:600; vertical-align:super; }
-  .tier-price-unit { font-size:1rem; font-weight:600; color:#8b949e; }
-  .tier-credits { font-size:1.1rem; font-weight:700; color:#e6edf3; margin-top:.35rem; }
-  .tier-bonus   { min-height:1.3rem; margin-top:.2rem; font-size:.8rem; font-weight:600; color:#d29922; }
-  .tier-per-k   { font-size:.78rem; color:#3fb950; font-weight:600; }
+  .tier-price-unit { font-size:1rem; font-weight:600; color:var(--text-2); }
+  .tier-credits { font-size:1.1rem; font-weight:700; color:var(--text); margin-top:.35rem; }
+  .tier-bonus   { min-height:1.3rem; margin-top:.2rem; font-size:.8rem; font-weight:600; color:var(--warning); }
+  .tier-per-k   { font-size:.78rem; color:var(--success); font-weight:600; }
   .tier-features { list-style:none; padding:0; margin:1.5rem 0; }
-  .tier-features li { padding:.4rem 0; font-size:.875rem; color:#8b949e; display:flex; align-items:center; gap:.6rem; border-bottom:1px solid #161b22; }
+  .tier-features li { padding:.4rem 0; font-size:.875rem; color:var(--text-2); display:flex; align-items:center; gap:.6rem; border-bottom:1px solid var(--surface-2); }
   .tier-features li:last-child { border-bottom:none; }
-  .tier-features li i { color:#3fb950; flex-shrink:0; }
+  .tier-features li i { color:var(--success); flex-shrink:0; }
 
   /* WhatsApp purchase modal */
   .btn-whatsapp {
-    background:#25d366; border:none; color:#0d1117; font-weight:700;
+    background:#25d366; border:none; color:#06280f; font-weight:700;
   }
-  .btn-whatsapp:hover { background:#1fb457; color:#0d1117; }
+  .btn-whatsapp:hover { background:#1fb457; color:#06280f; }
 
   /* Card checkout */
   .btn-card-pay {
     display:flex; align-items:center; justify-content:center; gap:.6rem;
     width:100%; padding:.65rem 1rem; margin-bottom:.75rem;
-    background:#3b82f6; border:1px solid #3b82f6; border-radius:8px;
+    background:var(--accent); border:1px solid var(--accent); border-radius:8px;
     color:#fff; font-weight:700; font-size:.9rem;
   }
-  .btn-card-pay:hover { background:#2f6fd6; border-color:#2f6fd6; color:#fff; }
+  .btn-card-pay:hover { background:var(--accent-hover); border-color:var(--accent-hover); color:#fff; }
   .btn-card-pay i, .btn-crypto-pay i { font-size:1.05rem; }
   .btn-crypto-pay {
     display:flex; align-items:center; justify-content:center; gap:.6rem;
     width:100%; padding:.65rem 1rem; margin-bottom:.75rem;
-    background:#161b22; border:1px solid #d29922; border-radius:8px;
-    color:#e6edf3; font-weight:700; font-size:.9rem;
+    background:var(--surface-2); border:1px solid var(--warning); border-radius:8px;
+    color:var(--text); font-weight:700; font-size:.9rem;
   }
-  .btn-crypto-pay:hover { background:#2a2a1a; border-color:#d29922; color:#fff; }
-  .btn-crypto-pay i { color:#d29922; }
-  .pay-divider { text-align:center; font-size:.72rem; color:#6e7681; margin:.25rem 0 .9rem; letter-spacing:.06em; text-transform:uppercase; }
+  .btn-crypto-pay:hover { background:var(--warning-soft); border-color:var(--warning); color:var(--text); }
+  .btn-crypto-pay i { color:var(--warning); }
+  .pay-divider { text-align:center; font-size:.72rem; color:var(--text-muted); margin:.25rem 0 .9rem; letter-spacing:.06em; text-transform:uppercase; }
 
   /* Coming-soon payment options */
   .pay-option {
     display:flex; align-items:center; justify-content:center; gap:.6rem;
     width:100%; padding:.65rem 1rem; margin-bottom:.75rem;
-    background:#161b22; border:1px solid #30363d; border-radius:8px;
-    color:#8b949e; font-weight:600; font-size:.9rem;
+    background:var(--surface-2); border:1px solid var(--border-strong); border-radius:8px;
+    color:var(--text-2); font-weight:600; font-size:.9rem;
     cursor:not-allowed; user-select:none;
   }
-  .pay-option i { font-size:1.05rem; color:#6e7681; }
+  .pay-option i { font-size:1.05rem; color:var(--text-muted); }
   .soon-badge {
     font-size:.65rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
-    color:#d29922; background:#2a2a1a; border-radius:20px; padding:.2rem .6rem;
+    color:var(--warning); background:var(--warning-soft); border-radius:20px; padding:.2rem .6rem;
   }
 </style>
 {% endblock %}
@@ -67,10 +67,10 @@
 {% block content %}
 <div class="mb-4 d-flex flex-wrap align-items-start justify-content-between gap-3">
   <div>
-    <h4 class="fw-bold mb-1" style="color:#e6edf3;">Buy Credits</h4>
-    <p class="mb-0" style="color:#6e7681;font-size:.875rem;">
+    <h4 class="fw-bold mb-1" style="color:var(--text);">Buy Credits</h4>
+    <p class="mb-0" style="color:var(--text-muted);font-size:.875rem;">
       Credits never expire. Balance:
-      <strong style="color:#3fb950;">{{ user.credits|floatformat:0 }} credits</strong>
+      <strong style="color:var(--success);">{{ user.credits|floatformat:"0g" }} credits</strong>
     </p>
   </div>
   <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary btn-sm fw-semibold">
@@ -151,34 +151,34 @@
       <tbody>
         {% for p in recent_payments %}
         <tr>
-          <td><span style="font-family:monospace;color:#3b82f6;font-size:.8rem;">{{ p.payment_id }}</span></td>
+          <td><span style="font-family:monospace;color:var(--accent);font-size:.8rem;">{{ p.payment_id }}</span></td>
           <td class="text-center">${{ p.amount }}</td>
-          <td class="text-center" style="color:#3fb950;">{{ p.credits|floatformat:0 }}</td>
+          <td class="text-center" style="color:var(--success);">{{ p.credits|floatformat:"0g" }}</td>
           <td class="text-center">
             {% if p.status == 'completed' %}
-              <span class="badge" style="background:#1a3a2a;color:#3fb950;">Completed</span>
+              <span class="badge" style="background:var(--success-soft);color:var(--success);">Completed</span>
             {% elif p.status == 'pending' %}
-              <span class="badge" style="background:#2a2a1a;color:#d29922;">Pending</span>
+              <span class="badge" style="background:var(--warning-soft);color:var(--warning);">Pending</span>
             {% elif p.status == 'failed' %}
-              <span class="badge" style="background:#3a1a1a;color:#f85149;">Failed</span>
+              <span class="badge" style="background:var(--danger-soft);color:var(--danger);">Failed</span>
             {% else %}
               <span class="badge bg-secondary">{{ p.get_status_display }}</span>
             {% endif %}
           </td>
-          <td class="text-end" style="color:#6e7681;">{{ p.created_at|date:"M d, Y" }}</td>
+          <td class="text-end" style="color:var(--text-muted);">{{ p.created_at|date:"M d, Y" }}</td>
           <td class="text-end">
             {% if p.invoice %}
               <a href="{% url 'billing:invoice_pdf' p.invoice.invoice_number %}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;" title="Download {{ p.invoice.invoice_number }}">
                 <i class="bi bi-download me-1"></i>PDF
               </a>
             {% else %}
-              <span style="color:#484f58;">—</span>
+              <span style="color:var(--text-muted);">—</span>
             {% endif %}
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="6" class="text-center py-4" style="color:#6e7681;">
+          <td colspan="6" class="text-center py-4" style="color:var(--text-muted);">
             <i class="bi bi-receipt fs-2 d-block mb-2"></i>No purchases yet.
           </td>
         </tr>
@@ -191,24 +191,24 @@
 <!-- ── Purchase modal ─────────────────────────────────────── -->
 <div class="modal fade" id="purchaseModal" tabindex="-1" data-bs-backdrop="static">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="background:#0d1117;border:1px solid #21262d;">
+    <div class="modal-content" style="background:var(--surface);border:1px solid var(--border);">
 
-      <div class="modal-header" style="border-bottom:1px solid #21262d;">
-        <h5 class="modal-title fw-semibold" style="color:#e6edf3;">
+      <div class="modal-header" style="border-bottom:1px solid var(--border);">
+        <h5 class="modal-title fw-semibold" style="color:var(--text);">
           <i class="bi bi-coin me-2 text-primary"></i>Purchase Credits
         </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" id="modal-close-btn"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" id="modal-close-btn"></button>
       </div>
 
       <div class="modal-body p-4">
 
         <!-- Order summary -->
-        <div class="p-3 rounded mb-4 text-center" style="background:#161b22;border:1px solid #21262d;">
-          <div id="modal-tier-name" style="font-size:.78rem;color:#6e7681;text-transform:uppercase;letter-spacing:.06em;font-weight:600;"></div>
-          <div id="modal-credits"   style="font-size:2rem;font-weight:800;color:#e6edf3;line-height:1.1;margin-top:.2rem;"></div>
-          <div style="color:#6e7681;font-size:.78rem;">credits</div>
-          <div id="modal-breakdown" style="color:#d29922;font-size:.8rem;font-weight:600;"></div>
-          <div id="modal-price"     style="font-size:1.2rem;font-weight:700;color:#3fb950;margin-top:.25rem;"></div>
+        <div class="p-3 rounded mb-4 text-center" style="background:var(--surface-2);border:1px solid var(--border);">
+          <div id="modal-tier-name" style="font-size:.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;"></div>
+          <div id="modal-credits"   style="font-size:2rem;font-weight:800;color:var(--text);line-height:1.1;margin-top:.2rem;"></div>
+          <div style="color:var(--text-muted);font-size:.78rem;">credits</div>
+          <div id="modal-breakdown" style="color:var(--warning);font-size:.8rem;font-weight:600;"></div>
+          <div id="modal-price"     style="font-size:1.2rem;font-weight:700;color:var(--success);margin-top:.25rem;"></div>
         </div>
 
         <!-- ── Card (hosted checkout) ────── -->
@@ -253,9 +253,9 @@
           <i class="bi bi-whatsapp me-2"></i>Contact Us
         </a>
 
-        <div class="mt-3 p-3 rounded d-flex align-items-center gap-2" style="background:#161b22;border:1px solid #21262d;font-size:.78rem;color:#6e7681;">
-          <i class="bi bi-info-circle-fill" style="color:#3b82f6;font-size:.9rem;flex-shrink:0;"></i>
-          Include your account email <strong style="color:#8b949e;">{{ user.email }}</strong> in your
+        <div class="mt-3 p-3 rounded d-flex align-items-center gap-2" style="background:var(--surface-2);border:1px solid var(--border);font-size:.78rem;color:var(--text-muted);">
+          <i class="bi bi-info-circle-fill" style="color:var(--accent);font-size:.9rem;flex-shrink:0;"></i>
+          Include your account email <strong style="color:var(--text-2);">{{ user.email }}</strong> in your
           message so we can credit the right account.
         </div>
 

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Job History — CheckDNC{% endblock %}
+{% block page_title %}Job History{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter by check">
+  <a href="{% url 'job_history' %}" class="btn btn-sm {% if service %}btn-outline-secondary{% else %}btn-primary{% endif %}">All</a>
+  {% for key, name in services %}
+  <a href="?service={{ key }}" class="btn btn-sm {% if service == key %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ name }}</a>
+  {% endfor %}
+</div>
+<div class="card overflow-hidden">{% include '_job_table.html' with jobs=page downloads=True %}</div>
+{% if page.has_other_pages %}
+<nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-sm btn-outline-secondary" href="?service={{ service }}&page={{ page.previous_page_number }}">Newer</a>{% else %}<span></span>{% endif %}
+  <span style="font-size:.85rem;color:var(--text-2);">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?service={{ service }}&page={{ page.next_page_number }}">Older</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

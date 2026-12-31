@@ -1,162 +1,113 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Dashboard — CheckDNC{% endblock %}
 {% block page_title %}Dashboard{% endblock %}
 
-{% block content %}
-<div class="mb-4">
-  <h4 class="fw-bold mb-1" style="color:#e6edf3;">Welcome back, {{ user.display_name }}</h4>
-  <p class="mb-0" style="color:#6e7681;font-size:.875rem;">Here's a snapshot of your account activity.</p>
-</div>
-
-<!-- ── Stat cards ─────────────────────────────────── -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl-3">
-    <div class="stat-card">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="stat-label">Credits Remaining</div>
-          <div class="stat-value">{{ user.credits|floatformat:0 }}</div>
-          <div class="mt-1" style="font-size:.75rem;color:#6e7681;">available to use{% if held_credits %} · {{ held_credits|floatformat:0 }} on hold{% endif %}</div>
-        </div>
-        <div class="stat-icon" style="background:rgba(59,130,246,.15);color:#3b82f6;">
-          <i class="bi bi-coin"></i>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="stat-card">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="stat-label">Total Scrubbed</div>
-          <div class="stat-value">{{ total_numbers|default:0 }}</div>
-          <div class="mt-1" style="font-size:.75rem;color:#6e7681;">numbers processed</div>
-        </div>
-        <div class="stat-icon" style="background:rgba(63,185,80,.15);color:#3fb950;">
-          <i class="bi bi-telephone"></i>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="stat-card">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="stat-label">DNC Found</div>
-          <div class="stat-value" style="color:#f85149;">{{ total_dnc|default:0 }}</div>
-          <div class="mt-1" style="font-size:.75rem;color:#6e7681;">numbers removed</div>
-        </div>
-        <div class="stat-icon" style="background:rgba(248,81,73,.15);color:#f85149;">
-          <i class="bi bi-shield-x"></i>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="col-6 col-xl-3">
-    <div class="stat-card">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <div class="stat-label">Clean Rate</div>
-          <div class="stat-value" style="color:#3fb950;">{{ clean_rate }}%</div>
-          <div class="mt-1" style="font-size:.75rem;color:#6e7681;">avg pass rate</div>
-        </div>
-        <div class="stat-icon" style="background:rgba(210,153,34,.15);color:#d29922;">
-          <i class="bi bi-graph-up"></i>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ── Recent scrub jobs + quick actions ─────────── -->
-<div class="row g-3">
-  <div class="col-lg-8">
-    <div class="card h-100">
-      <div class="card-header py-3 d-flex align-items-center justify-content-between">
-        <h6 class="mb-0 fw-semibold">Recent Scrub Jobs</h6>
-        <a href="{% url 'scrubber:home' %}" class="btn btn-sm btn-outline-primary">View All</a>
-      </div>
-      <div class="table-responsive">
-        <table class="table mb-0 align-middle" style="font-size:.85rem;">
-          <thead>
-            <tr>
-              <th>Job ID</th>
-              <th>File</th>
-              <th class="text-center">Total</th>
-              <th class="text-center">Clean</th>
-              <th class="text-center">DNC</th>
-              <th class="text-center">Status</th>
-              <th class="text-end">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for job in recent_jobs %}
-            <tr>
-              <td><span style="color:#3b82f6;font-family:monospace;">{{ job.job_id }}</span></td>
-              <td style="max-width:160px;" class="text-truncate">{{ job.filename }}</td>
-              <td class="text-center">{{ job.total }}</td>
-              <td class="text-center" style="color:#3fb950;">{{ job.clean }}</td>
-              <td class="text-center" style="color:#f85149;">{{ job.dnc }}</td>
-              <td class="text-center">
-                {% if job.status == 'completed' %}
-                  <span class="badge" style="background:#1a3a2a;color:#3fb950;">Completed</span>
-                {% elif job.status == 'processing' %}
-                  <span class="badge" style="background:#1a2a3a;color:#3b82f6;">Processing</span>
-                {% elif job.status == 'failed' %}
-                  <span class="badge" style="background:#3a1a1a;color:#f85149;">Failed</span>
-                {% elif job.status == 'pending' or job.status == 'queued' %}
-                  <span class="badge" style="background:#2a2a1a;color:#d29922;">Queued</span>
-                {% else %}
-                  <span class="badge bg-secondary">{{ job.get_status_display }}</span>
-                {% endif %}
-              </td>
-              <td class="text-end" style="color:#6e7681;">{{ job.created_at|date:"M d, Y" }}</td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="7" class="text-center py-5" style="color:#6e7681;">
-                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                No scrub jobs yet. <a href="{% url 'scrubber:home' %}" style="color:#3b82f6;">Start your first scrub</a>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- Quick actions -->
-  <div class="col-lg-4">
-    <div class="card mb-3">
-      <div class="card-header py-3">
-        <h6 class="mb-0 fw-semibold">Quick Actions</h6>
-      </div>
-      <div class="card-body p-3 d-flex flex-column gap-2">
-        <a href="{% url 'scrubber:home' %}" class="btn btn-primary w-100 text-start d-flex align-items-center gap-2">
-          <i class="bi bi-upload"></i> New Scrub Job
-        </a>
-        <a href="{% url 'billing:home' %}" class="btn btn-outline-success w-100 text-start d-flex align-items-center gap-2">
-          <i class="bi bi-coin"></i> Buy Credits
-        </a>
-        <a href="{% url 'support:home' %}" class="btn btn-outline-secondary w-100 text-start d-flex align-items-center gap-2">
-          <i class="bi bi-headset"></i> Open Support Ticket
-        </a>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header py-3">
-        <h6 class="mb-0 fw-semibold">Credit Balance</h6>
-      </div>
-      <div class="card-body p-4 text-center">
-        <div style="font-size:2.5rem;font-weight:700;color:#3fb950;line-height:1;">
-          {{ user.credits|floatformat:0 }}
-        </div>
-        <div class="mb-3" style="color:#6e7681;font-size:.8rem;">credits available</div>
-        <a href="{% url 'billing:home' %}" class="btn btn-sm btn-outline-primary w-100">Top Up Credits</a>
-      </div>
-    </div>
-  </div>
-</div>
+{% block extra_css %}
+<style>
+  .stat-value-box { margin-top:.85rem; padding:.7rem .9rem; border-radius:12px; background:var(--surface-2); }
+  .stat-value-box .stat-value { margin:0; }
+  .stat-note { color:var(--text-muted); font-size:.78rem; }
+  .stat-card .stat-icon { background:var(--surface); border:1px solid var(--border); box-shadow:var(--shadow); }
+  .panel { padding:1.35rem; }
+  .panel h2 { margin:0; font-size:1.15rem; font-weight:600; }
+  .panel .sub { color:var(--text-muted); font-size:.88rem; }
+  .key { display:inline-block; width:10px; height:10px; border-radius:3px; flex-shrink:0; }
+  .key-dnc { background:var(--svc-dnc); } .key-whatsapp { background:var(--svc-whatsapp); } .key-airbnb { background:var(--svc-airbnb); }
+  #activityChart { position:relative; height:270px; }
+  #activityChart svg, #shareChart svg { display:block; width:100%; overflow:visible; }
+  #shareChart { max-width:210px; margin:0 auto; }
+  .chart-tip { position:absolute; top:0; z-index:5; min-width:150px; padding:.6rem .75rem; pointer-events:none; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:0 8px 24px rgba(23,23,28,.12); font-size:.8rem; }
+  .pack { display:flex; justify-content:space-between; align-items:center; padding:.7rem .9rem; border-radius:12px; background:var(--surface-2); color:var(--text); text-decoration:none; }
+  .pack:hover { background:var(--surface-3); }
+</style>
 {% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div>
+    <h1 class="page-heading">Welcome back, {{ user.display_name }}!</h1>
+    <p class="mb-0" style="color:var(--text-2);">Here's what's happening with your lists.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'billing:home' %}" class="btn btn-outline-secondary px-3 py-2">Buy Credits</a>
+    {% if verification_enabled %}
+    <div class="dropdown">
+      <button type="button" class="btn btn-primary px-3 py-2 dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">New Check</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'scrubber:home' %}"><i class="bi bi-shield-check me-2"></i>DNC</a></li>
+        <li><a class="dropdown-item" href="{% url 'verifier:home' 'whatsapp' %}"><i class="bi bi-whatsapp me-2"></i>WhatsApp</a></li>
+        <li><a class="dropdown-item" href="{% url 'verifier:home' 'airbnb' %}"><i class="bi bi-house-door me-2"></i>Airbnb</a></li>
+      </ul>
+    </div>
+    {% else %}
+    <a href="{% url 'scrubber:home' %}" class="btn btn-primary px-3 py-2">New Check</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3"><div class="stat-card h-100">
+    <div class="d-flex align-items-center gap-2"><span class="stat-icon"><i class="bi bi-coin"></i></span><span class="stat-label">Credit Balance</span></div>
+    <div class="stat-value-box"><div class="stat-value">{{ user.credits|floatformat:"0g" }}</div>
+      <div class="stat-note">{% if held_credits %}{{ held_credits|floatformat:"0g" }} on hold{% else %}ready to use{% endif %}</div></div>
+  </div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card h-100">
+    <div class="d-flex align-items-center gap-2"><span class="stat-icon"><i class="bi bi-telephone"></i></span><span class="stat-label">Numbers Checked</span></div>
+    <div class="stat-value-box"><div class="stat-value">{{ numbers_checked|floatformat:"0g" }}</div><div class="stat-note">all time</div></div>
+  </div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card h-100">
+    <div class="d-flex align-items-center gap-2"><span class="stat-icon"><i class="bi bi-shield-check"></i></span><span class="stat-label">Clean Rate</span></div>
+    <div class="stat-value-box"><div class="stat-value">{% if clean_rate is None %}—{% else %}{{ clean_rate }}%{% endif %}</div><div class="stat-note">of DNC checks</div></div>
+  </div></div>
+  <div class="col-6 col-xl-3"><div class="stat-card h-100">
+    <div class="d-flex align-items-center gap-2"><span class="stat-icon"><i class="bi bi-graph-down"></i></span><span class="stat-label">Credits Used</span></div>
+    <div class="stat-value-box"><div class="stat-value">{{ credits_used_month|floatformat:"0g" }}</div><div class="stat-note">this month</div></div>
+  </div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-8"><div class="card panel h-100">
+    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+      <div><h2>Numbers checked</h2><div class="sub">Per day, last 30 days</div></div>
+      <div class="d-flex align-items-center gap-3" style="font-size:.82rem;color:var(--text-2);">
+        {% for s in activity.services %}<span class="d-inline-flex align-items-center gap-1"><span class="key key-{{ s.key }}"></span>{{ s.name }}</span>{% endfor %}
+      </div>
+    </div>
+    {% if has_activity %}
+    <div id="activityChart"></div>
+    {% else %}
+    <div class="text-center my-auto py-5" style="color:var(--text-muted);"><i class="bi bi-bar-chart fs-2 d-block mb-2"></i>Your daily checks will appear here after your first job.</div>
+    {% endif %}
+  </div></div>
+  <div class="col-xl-4"><div class="card panel h-100">
+    <h2>Share by check</h2><div class="sub mb-3">Last 30 days</div>
+    {% if has_activity %}<div id="shareChart" class="mb-3"></div>{% endif %}
+    <div class="d-grid gap-2 mt-auto" style="font-size:.88rem;">
+      {% for s in activity.services %}
+      <div class="d-flex align-items-center gap-2"><span class="key key-{{ s.key }}"></span>{{ s.name }}
+        <span class="ms-auto">{{ s.total|floatformat:"0g" }}</span></div>
+      {% endfor %}
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8"><div class="card h-100 overflow-hidden">
+    <div class="panel d-flex justify-content-between align-items-center pb-3"><h2>Recent Jobs</h2><a href="{% url 'job_history' %}" class="text-decoration-none">View all</a></div>
+    {% include '_job_table.html' with jobs=recent_jobs %}
+  </div></div>
+  <div class="col-xl-4"><div class="card panel h-100">
+    <h2>Buy Credits</h2><div class="sub mb-3">One balance for every check. Credits never expire.</div>
+    <div class="d-grid gap-2 mb-3">
+      {% for p in packages %}
+      <a class="pack" href="{% url 'billing:home' %}"><span><span class="fw-medium d-block">{{ p.name }}</span><span class="stat-note">{{ p.credits_display }} credits</span></span><span class="fw-semibold">${{ p.price }}</span></a>
+      {% endfor %}
+    </div>
+    <a href="{% url 'billing:home' %}" class="btn btn-primary mt-auto py-2">Choose a package</a>
+  </div></div>
+</div>
+{{ activity|json_script:"activityData" }}
+{% endblock %}
+
+{% block extra_js %}{% if has_activity %}<script src="{% static 'js/dashboard.js' %}"></script>{% endif %}{% endblock %}

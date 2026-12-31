@@ -7,15 +7,16 @@ from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.conf import settings
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Sum
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from billing.credits import held_credits
+from billing.credits import Service, held_credits
 from billing.models import CreditTransaction
-from scrubber.models import ScrubJob
+from billing.packages import PRICING_TIERS
+from .dashboard import daily_checks, job_rows, summary
 from .forms import LoginForm, RegisterForm, ProfileForm
 from .services import (
     PromoCodeError,
@@ -199,25 +200,24 @@ def logout_view(request):
 
 @login_required
 def dashboard_view(request):
-    jobs = ScrubJob.objects.filter(user=request.user)
-    totals = jobs.aggregate(
-        total_numbers=Sum('total'),
-        total_clean=Sum('clean'),
-        total_dnc=Sum('dnc'),
-    )
-    total_numbers = totals['total_numbers'] or 0
-    total_clean = totals['total_clean'] or 0
-    total_dnc = totals['total_dnc'] or 0
-    clean_rate = round((total_clean / total_numbers * 100), 1) if total_numbers else 0
-    recent_jobs = jobs.select_related('user')[:8]
+    activity = daily_checks(request.user)
     return render(request, 'dashboard.html', {
-        'total_numbers': total_numbers,
-        'total_clean': total_clean,
-        'total_dnc': total_dnc,
-        'clean_rate': clean_rate,
-        'recent_jobs': recent_jobs,
+        **summary(request.user),
+        'activity': activity,
+        'has_activity': any(s['total'] for s in activity['services']),
+        'recent_jobs': job_rows(request.user)[:6],
         'held_credits': held_credits(request.user),
+        'packages': PRICING_TIERS,
     })
+
+
+@login_required
+def job_history_view(request):
+    service = request.GET.get('service', '')
+    if service not in Service.values:
+        service = ''
+    page = Paginator(job_rows(request.user, service), 25).get_page(request.GET.get('page'))
+    return render(request, 'job_history.html', {'page': page, 'service': service, 'services': Service.choices})
 
 
 @login_required

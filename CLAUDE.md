@@ -242,6 +242,16 @@ Tests: `billing/tests_credits.py` (the concurrency tests need PostgreSQL), `scru
 
 ---
 
+## Look and dashboard
+
+- Light theme in `static/css/theme.css`. Templates use its variables (`var(--text-muted)`, `var(--accent)`, ...),
+  never fixed colours. Emails keep fixed colours, because mail clients ignore variables.
+- `accounts/dashboard.py`: figures for the dashboard and `/jobs/` (Job History), across all services.
+- Charts: `static/js/dashboard.js` (plain SVG). Each service has one fixed colour (`--svc-*`), checked for colour-blind readers.
+- Tests: `accounts/tests.py`.
+
+---
+
 ## WhatsApp + Airbnb checks (`verifier/`)
 
 `/verify/whatsapp/` and `/verify/airbnb/`; hidden when `CHECKNUMBER_API_KEY` is empty.

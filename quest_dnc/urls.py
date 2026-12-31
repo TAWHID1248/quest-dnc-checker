@@ -4,7 +4,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.http import HttpResponse
 from django.views.generic import TemplateView
-from accounts.views import dashboard_view
+from accounts.views import dashboard_view, job_history_view
 
 
 def health_check(request):
@@ -16,6 +16,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls', namespace='accounts')),
     path('dashboard/', dashboard_view, name='dashboard'),
+    path('jobs/', job_history_view, name='job_history'),
     path('scrubber/', include('scrubber.urls', namespace='scrubber')),
     path('verify/', include('verifier.urls', namespace='verifier')),
     path('billing/', include('billing.urls', namespace='billing')),

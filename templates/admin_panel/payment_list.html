@@ -5,9 +5,9 @@
 {% block extra_css %}
 <style>
   .filter-btn { font-size:.8rem; padding:.3rem .8rem; }
-  .filter-btn.active-filter { background:#3b82f6!important; border-color:#3b82f6!important; color:#fff!important; }
-  .mini-avatar { width:28px;height:28px;border-radius:50%;background:#21262d;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:#e6edf3;flex-shrink:0; }
-  .revenue-card { background:linear-gradient(135deg,rgba(59,130,246,.15) 0%,rgba(59,130,246,.05) 100%); border:1px solid rgba(59,130,246,.35); }
+  .filter-btn.active-filter { background:var(--accent)!important; border-color:var(--accent)!important; color:#fff!important; }
+  .mini-avatar { width:28px;height:28px;border-radius:50%;background:var(--surface-3);display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:var(--text);flex-shrink:0; }
+  .revenue-card { background:linear-gradient(135deg,rgba(91,76,240,.15) 0%,rgba(91,76,240,.05) 100%); border:1px solid rgba(91,76,240,.35); }
 </style>
 {% endblock %}
 
@@ -15,8 +15,8 @@
 
 <div class="d-flex align-items-center justify-content-between mb-4">
   <div>
-    <h4 class="fw-bold mb-1" style="color:#e6edf3;">Payment History</h4>
-    <p class="mb-0" style="color:#6e7681;font-size:.875rem;">All platform transactions</p>
+    <h4 class="fw-bold mb-1" style="color:var(--text);">Payment History</h4>
+    <p class="mb-0" style="color:var(--text-muted);font-size:.875rem;">All platform transactions</p>
   </div>
 </div>
 
@@ -28,9 +28,9 @@
         <div>
           <div class="stat-label">Total Revenue</div>
           <div class="stat-value">${{ total_revenue|floatformat:2 }}</div>
-          <div class="mt-1" style="font-size:.75rem;color:#6e7681;">completed payments</div>
+          <div class="mt-1" style="font-size:.75rem;color:var(--text-muted);">completed payments</div>
         </div>
-        <div class="stat-icon" style="background:rgba(59,130,246,.2);color:#3b82f6;"><i class="bi bi-currency-dollar"></i></div>
+        <div class="stat-icon" style="background:rgba(91,76,240,.2);color:var(--accent);"><i class="bi bi-currency-dollar"></i></div>
       </div>
     </div>
   </div>
@@ -39,10 +39,10 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="stat-label">Credits Sold</div>
-          <div class="stat-value" style="color:#3fb950;">{{ total_credits_sold|floatformat:0|default:"0" }}</div>
-          <div class="mt-1" style="font-size:.75rem;color:#6e7681;">all time</div>
+          <div class="stat-value" style="color:var(--success);">{{ total_credits_sold|floatformat:0|default:"0" }}</div>
+          <div class="mt-1" style="font-size:.75rem;color:var(--text-muted);">all time</div>
         </div>
-        <div class="stat-icon" style="background:rgba(63,185,80,.15);color:#3fb950;"><i class="bi bi-coin"></i></div>
+        <div class="stat-icon" style="background:rgba(21,122,60,.15);color:var(--success);"><i class="bi bi-coin"></i></div>
       </div>
     </div>
   </div>
@@ -52,9 +52,9 @@
         <div>
           <div class="stat-label">Successful</div>
           <div class="stat-value">{{ payment_counts.completed }}</div>
-          <div class="mt-1" style="font-size:.75rem;color:#6e7681;">{{ payment_counts.pending }} pending</div>
+          <div class="mt-1" style="font-size:.75rem;color:var(--text-muted);">{{ payment_counts.pending }} pending</div>
         </div>
-        <div class="stat-icon" style="background:rgba(210,153,34,.15);color:#d29922;"><i class="bi bi-check-circle"></i></div>
+        <div class="stat-icon" style="background:rgba(138,90,0,.15);color:var(--warning);"><i class="bi bi-check-circle"></i></div>
       </div>
     </div>
   </div>
@@ -63,10 +63,10 @@
       <div class="d-flex justify-content-between align-items-start">
         <div>
           <div class="stat-label">Failed / Refunded</div>
-          <div class="stat-value" style="color:#f85149;">{{ payment_counts.failed }}</div>
-          <div class="mt-1" style="font-size:.75rem;color:#6e7681;">{{ payment_counts.refunded }} refunded</div>
+          <div class="stat-value" style="color:var(--danger);">{{ payment_counts.failed }}</div>
+          <div class="mt-1" style="font-size:.75rem;color:var(--text-muted);">{{ payment_counts.refunded }} refunded</div>
         </div>
-        <div class="stat-icon" style="background:rgba(248,81,73,.15);color:#f85149;"><i class="bi bi-x-circle"></i></div>
+        <div class="stat-icon" style="background:rgba(194,43,47,.15);color:var(--danger);"><i class="bi bi-x-circle"></i></div>
       </div>
     </div>
   </div>
@@ -78,7 +78,7 @@
     <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
       <div class="flex-grow-1" style="min-width:220px;">
         <div class="input-group">
-          <span class="input-group-text" style="background:#161b22;border-color:#30363d;color:#6e7681;"><i class="bi bi-search"></i></span>
+          <span class="input-group-text" style="background:var(--surface-2);border-color:var(--border-strong);color:var(--text-muted);"><i class="bi bi-search"></i></span>
           <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search payment ID, email or provider ref…">
         </div>
       </div>
@@ -114,55 +114,55 @@
       <tbody>
         {% for p in payments %}
         <tr>
-          <td><span style="font-family:monospace;color:#3b82f6;font-size:.78rem;">{{ p.payment_id }}</span></td>
+          <td><span style="font-family:monospace;color:var(--accent);font-size:.78rem;">{{ p.payment_id }}</span></td>
           <td>
             <div class="d-flex align-items-center gap-2">
               <div class="mini-avatar">{{ p.user.display_name|first|upper }}</div>
               <div>
-                <a href="{% url 'admin_panel:client_detail' p.user.id %}" style="color:#e6edf3;font-weight:600;font-size:.82rem;text-decoration:none;">
+                <a href="{% url 'admin_panel:client_detail' p.user.id %}" style="color:var(--text);font-weight:600;font-size:.82rem;text-decoration:none;">
                   {{ p.user.display_name|truncatechars:20 }}
                 </a>
-                <div style="font-size:.73rem;color:#6e7681;">{{ p.user.email|truncatechars:24 }}</div>
+                <div style="font-size:.73rem;color:var(--text-muted);">{{ p.user.email|truncatechars:24 }}</div>
               </div>
             </div>
           </td>
           <td class="text-center fw-semibold">${{ p.amount|floatformat:2 }}</td>
-          <td class="text-center" style="color:#3fb950;font-weight:600;">{{ p.credits|floatformat:0 }}</td>
-          <td style="color:#8b949e;font-size:.8rem;">
+          <td class="text-center" style="color:var(--success);font-weight:600;">{{ p.credits|floatformat:"0g" }}</td>
+          <td style="color:var(--text-2);font-size:.8rem;">
             {% if p.method %}
               {{ p.method.get_card_type_display }} ••{{ p.method.last4 }}
             {% else %}—{% endif %}
           </td>
           <td class="text-center">
             {% if p.status == 'completed' %}
-              <span class="badge" style="background:#1a3a2a;color:#3fb950;">Completed</span>
+              <span class="badge" style="background:var(--success-soft);color:var(--success);">Completed</span>
             {% elif p.status == 'pending' %}
-              <span class="badge" style="background:#2a2a1a;color:#d29922;">Pending</span>
+              <span class="badge" style="background:var(--warning-soft);color:var(--warning);">Pending</span>
             {% elif p.status == 'failed' %}
-              <span class="badge" style="background:#3a1a1a;color:#f85149;">Failed</span>
+              <span class="badge" style="background:var(--danger-soft);color:var(--danger);">Failed</span>
             {% elif p.status == 'refunded' %}
-              <span class="badge" style="background:#1a2a3a;color:#3b82f6;">Refunded</span>
+              <span class="badge" style="background:var(--accent-soft);color:var(--accent);">Refunded</span>
             {% else %}
               <span class="badge bg-secondary">{{ p.get_status_display }}</span>
             {% endif %}
           </td>
-          <td style="font-family:monospace;font-size:.72rem;color:#6e7681;">
+          <td style="font-family:monospace;font-size:.72rem;color:var(--text-muted);">
             {{ p.provider_ref|default:"—"|truncatechars:28 }}
           </td>
-          <td class="text-end" style="color:#6e7681;white-space:nowrap;">{{ p.created_at|date:"M d, Y" }}</td>
+          <td class="text-end" style="color:var(--text-muted);white-space:nowrap;">{{ p.created_at|date:"M d, Y" }}</td>
           <td class="text-end">
             {% if p.invoice %}
               <a href="{% url 'billing:invoice_pdf' p.invoice.invoice_number %}" class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.72rem;white-space:nowrap;" title="{{ p.invoice.invoice_number }}">
                 <i class="bi bi-download me-1"></i>PDF
               </a>
             {% else %}
-              <span style="color:#484f58;">—</span>
+              <span style="color:var(--text-muted);">—</span>
             {% endif %}
           </td>
         </tr>
         {% empty %}
         <tr>
-          <td colspan="9" class="text-center py-5" style="color:#6e7681;">
+          <td colspan="9" class="text-center py-5" style="color:var(--text-muted);">
             <i class="bi bi-receipt fs-2 d-block mb-2"></i>
             No payments found{% if status_filter %} with status "{{ status_filter }}"{% endif %}{% if q %} matching "{{ q }}"{% endif %}.
           </td>

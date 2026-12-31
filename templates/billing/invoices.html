@@ -5,8 +5,8 @@
 {% block content %}
 <div class="mb-4 d-flex flex-wrap align-items-start justify-content-between gap-3">
   <div>
-    <h4 class="fw-bold mb-1" style="color:#e6edf3;">My Invoices</h4>
-    <p class="mb-0" style="color:#6e7681;font-size:.875rem;">
+    <h4 class="fw-bold mb-1" style="color:var(--text);">My Invoices</h4>
+    <p class="mb-0" style="color:var(--text-muted);font-size:.875rem;">
       Every credit purchase gets an invoice. Download the PDF any time.
     </p>
   </div>
@@ -32,21 +32,21 @@
       <tbody>
         {% for inv in invoices %}
         <tr>
-          <td><span style="font-family:monospace;color:#3b82f6;font-size:.8rem;">{{ inv.invoice_number }}</span></td>
-          <td style="color:#8b949e;">
+          <td><span style="font-family:monospace;color:var(--accent);font-size:.8rem;">{{ inv.invoice_number }}</span></td>
+          <td style="color:var(--text-2);">
             {{ inv.description }}
-            {% if inv.payment %}<div style="font-size:.72rem;color:#6e7681;font-family:monospace;">{{ inv.payment.payment_id }}</div>{% endif %}
+            {% if inv.payment %}<div style="font-size:.72rem;color:var(--text-muted);font-family:monospace;">{{ inv.payment.payment_id }}</div>{% endif %}
           </td>
-          <td class="text-center" style="color:#3fb950;">{{ inv.credits|floatformat:0 }}</td>
+          <td class="text-center" style="color:var(--success);">{{ inv.credits|floatformat:"0g" }}</td>
           <td class="text-center">${{ inv.amount|floatformat:2 }}</td>
           <td class="text-center">
             {% if inv.is_paid_purchase %}
-              <span class="badge" style="background:#1a3a2a;color:#3fb950;">Paid</span>
+              <span class="badge" style="background:var(--success-soft);color:var(--success);">Paid</span>
             {% else %}
-              <span class="badge" style="background:#1a2a3a;color:#3b82f6;">No charge</span>
+              <span class="badge" style="background:var(--accent-soft);color:var(--accent);">No charge</span>
             {% endif %}
           </td>
-          <td class="text-end" style="color:#6e7681;white-space:nowrap;">{{ inv.created_at|date:"M d, Y" }}</td>
+          <td class="text-end" style="color:var(--text-muted);white-space:nowrap;">{{ inv.created_at|date:"M d, Y" }}</td>
           <td class="text-end" style="white-space:nowrap;">
             <a href="{% url 'billing:invoice_pdf' inv.invoice_number %}?view=1" target="_blank" rel="noopener"
                class="btn btn-sm btn-outline-secondary py-0 px-2" style="font-size:.75rem;" title="View in browser">
@@ -60,7 +60,7 @@
         </tr>
         {% empty %}
         <tr>
-          <td colspan="7" class="text-center py-5" style="color:#6e7681;">
+          <td colspan="7" class="text-center py-5" style="color:var(--text-muted);">
             <i class="bi bi-file-earmark-text fs-2 d-block mb-2"></i>
             No invoices yet. Your first invoice appears here after you buy credits.
           </td>

@@ -1,0 +1,34 @@
+{# Jobs of every service. Needs `jobs` (rows from accounts.dashboard.job_rows). #}
+<div class="table-responsive">
+  <table class="table mb-0 align-middle" style="font-size:.88rem;">
+    <thead>
+      <tr><th>File</th><th>Check</th><th>Status</th><th class="text-end">Numbers</th><th class="text-end">Result</th><th class="text-end">Date</th>{% if downloads %}<th class="text-end">File</th>{% endif %}</tr>
+    </thead>
+    <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td style="max-width:200px;">
+          <div class="text-truncate" title="{{ job.filename }}">{{ job.filename }}</div>
+          <div style="font-size:.76rem;color:var(--text-muted);">{{ job.job_id }}</div>
+        </td>
+        <td class="text-nowrap">{% if job.svc == 'dnc' %}DNC{% elif job.svc == 'whatsapp' %}WhatsApp{% else %}Airbnb{% endif %}</td>
+        <td>{% include '_job_status.html' with status=job.status %}</td>
+        <td class="text-end">{% if job.total %}{{ job.total|floatformat:"0g" }}{% else %}—{% endif %}</td>
+        <td class="text-end text-nowrap">{% if job.status == 'completed' %}{{ job.positive|floatformat:"0g" }} {% if job.svc == 'dnc' %}clean{% else %}found{% endif %}{% else %}—{% endif %}</td>
+        <td class="text-end text-nowrap" style="color:var(--text-2);">{{ job.created_at|date:"M j, Y" }}</td>
+        {% if downloads %}
+        <td class="text-end">
+          {% if job.status == 'completed' and job.result %}
+          <a class="btn btn-sm btn-outline-secondary" href="{% if job.svc == 'dnc' %}{% url 'scrubber:download_result' job.job_id %}{% else %}{% url 'verifier:download' job.job_id %}{% endif %}"><i class="bi bi-download me-1"></i>Download</a>
+          {% else %}—{% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="text-center py-5" style="color:var(--text-muted);">
+        <i class="bi bi-inbox fs-2 d-block mb-2"></i>No jobs yet. <a href="{% url 'scrubber:home' %}">Start your first check</a>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

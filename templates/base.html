@@ -1,5 +1,5 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon-32.png' %}" />
   <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}" />
 
-  <!-- Bootstrap 5 (dark theme via data-bs-theme) -->
+  <!-- Bootstrap 5 -->
   <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -23,333 +23,8 @@
     href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
   />
 
-  <style>
-    /* ── Layout ──────────────────────────────────────────── */
-    :root {
-      --sidebar-width: 260px;
-      --sidebar-bg: #0d1117;
-      --sidebar-border: #21262d;
-      --topbar-height: 56px;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-    }
-
-    body {
-      background-color: #010409;
-      color: #e6edf3;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-    }
-
-    /* ── Sidebar ─────────────────────────────────────────── */
-    #sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 100vh;
-      width: var(--sidebar-width);
-      background: var(--sidebar-bg);
-      border-right: 1px solid var(--sidebar-border);
-      display: flex;
-      flex-direction: column;
-      z-index: 1040;
-      transition: transform 0.25s ease;
-    }
-
-    #sidebar .sidebar-brand {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      padding: 1.1rem 1.25rem;
-      border-bottom: 1px solid var(--sidebar-border);
-      text-decoration: none;
-      color: #e6edf3;
-      font-weight: 700;
-      font-size: 1.05rem;
-      letter-spacing: 0.02em;
-    }
-
-    #sidebar .sidebar-brand .brand-icon {
-      width: 32px;
-      height: 32px;
-      background: var(--accent);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1rem;
-      flex-shrink: 0;
-    }
-
-    #sidebar .nav-section-label {
-      font-size: 0.68rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #6e7681;
-      padding: 1rem 1.25rem 0.3rem;
-    }
-
-    #sidebar .nav-link {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.55rem 1.25rem;
-      color: #8b949e;
-      border-radius: 0;
-      font-size: 0.9rem;
-      transition: color 0.15s, background 0.15s;
-    }
-
-    #sidebar .nav-link i {
-      font-size: 1rem;
-      width: 18px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-
-    #sidebar .nav-link:hover {
-      color: #e6edf3;
-      background: #161b22;
-    }
-
-    #sidebar .nav-link.active {
-      color: #e6edf3;
-      background: #161b22;
-      border-left: 3px solid var(--accent);
-      padding-left: calc(1.25rem - 3px);
-    }
-
-    #sidebar .sidebar-footer {
-      margin-top: auto;
-      border-top: 1px solid var(--sidebar-border);
-      padding: 0.75rem 1rem;
-    }
-
-    #sidebar .user-card {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      padding: 0.5rem;
-      border-radius: 8px;
-      text-decoration: none;
-      color: #8b949e;
-      transition: background 0.15s;
-    }
-
-    #sidebar .user-card:hover {
-      background: #161b22;
-      color: #e6edf3;
-    }
-
-    #sidebar .user-avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: #21262d;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #e6edf3;
-      flex-shrink: 0;
-    }
-
-    #sidebar .user-info .user-name {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #e6edf3;
-      line-height: 1.2;
-    }
-
-    #sidebar .user-info .user-role {
-      font-size: 0.73rem;
-      color: #6e7681;
-    }
-
-    /* ── Main content ────────────────────────────────────── */
-    #main-content {
-      margin-left: var(--sidebar-width);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* ── Topbar ──────────────────────────────────────────── */
-    #topbar {
-      height: var(--topbar-height);
-      background: var(--sidebar-bg);
-      border-bottom: 1px solid var(--sidebar-border);
-      display: flex;
-      align-items: center;
-      padding: 0 1.5rem;
-      position: sticky;
-      top: 0;
-      z-index: 1030;
-      gap: 1rem;
-    }
-
-    #topbar .topbar-title {
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: #e6edf3;
-      flex: 1;
-    }
-
-    #topbar .credits-badge {
-      background: #161b22;
-      border: 1px solid var(--sidebar-border);
-      border-radius: 20px;
-      padding: 0.25rem 0.85rem;
-      font-size: 0.8rem;
-      color: #3fb950;
-      font-weight: 600;
-    }
-
-    /* ── Page content ────────────────────────────────────── */
-    .page-content {
-      padding: 1.75rem 2rem;
-      flex: 1;
-    }
-
-    /* ── Cards ───────────────────────────────────────────── */
-    .card {
-      background: #0d1117;
-      border: 1px solid var(--sidebar-border);
-      border-radius: 10px;
-    }
-
-    .card-header {
-      background: #161b22;
-      border-bottom: 1px solid var(--sidebar-border);
-    }
-
-    /* ── Stat cards ──────────────────────────────────────── */
-    .stat-card {
-      background: #0d1117;
-      border: 1px solid var(--sidebar-border);
-      border-radius: 10px;
-      padding: 1.25rem;
-    }
-
-    .stat-card .stat-label {
-      font-size: 0.78rem;
-      color: #6e7681;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      font-weight: 600;
-    }
-
-    .stat-card .stat-value {
-      font-size: 1.9rem;
-      font-weight: 700;
-      color: #e6edf3;
-      line-height: 1.1;
-      margin-top: 0.35rem;
-    }
-
-    .stat-card .stat-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-    }
-
-    /* ── Alerts ──────────────────────────────────────────── */
-    .alert {
-      border-radius: 8px;
-      border: none;
-      font-size: 0.875rem;
-    }
-
-    /* ── Forms ───────────────────────────────────────────── */
-    .form-control, .form-select {
-      background-color: #161b22;
-      border: 1px solid #30363d;
-      color: #e6edf3;
-    }
-
-    .form-control:focus, .form-select:focus {
-      background-color: #161b22;
-      border-color: var(--accent);
-      color: #e6edf3;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-    }
-
-    .form-control::placeholder {
-      color: #6e7681;
-    }
-
-    /* ── Buttons ─────────────────────────────────────────── */
-    .btn-primary {
-      background-color: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .btn-primary:hover {
-      background-color: var(--accent-hover);
-      border-color: var(--accent-hover);
-    }
-
-    /* ── Tables ──────────────────────────────────────────── */
-    .table {
-      color: #e6edf3;
-    }
-
-    .table thead th {
-      background: #161b22;
-      border-bottom: 1px solid var(--sidebar-border);
-      color: #6e7681;
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .table > :not(caption) > * > * {
-      background-color: transparent;
-      border-bottom-color: var(--sidebar-border);
-    }
-
-    /* ── Mobile sidebar toggle ───────────────────────────── */
-    .sidebar-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.6);
-      z-index: 1039;
-      cursor: pointer;
-    }
-    .sidebar-overlay.show {
-      display: block;
-    }
-
-    @media (max-width: 991.98px) {
-      #sidebar {
-        transform: translateX(-100%);
-        box-shadow: none;
-      }
-      #sidebar.show {
-        transform: translateX(0);
-        box-shadow: 4px 0 24px rgba(0,0,0,0.5);
-      }
-      #main-content {
-        margin-left: 0;
-      }
-      body.sidebar-open {
-        overflow: hidden;
-      }
-      .page-content {
-        padding: 1.25rem 1rem;
-      }
-      #topbar {
-        padding: 0 1rem;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5/index.css" />
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}" />
 
   {% block extra_css %}{% endblock %}
 </head>
@@ -361,17 +36,17 @@
 <!-- ── Sidebar ──────────────────────────────────────────── -->
 <nav id="sidebar">
   <a href="{% url 'home' %}" class="sidebar-brand">
-    <div class="brand-icon"><i class="bi bi-shield-check text-white"></i></div>
+    <span class="brand-icon"><i class="bi bi-shield-check"></i></span>
     CheckDNC
   </a>
 
   <div class="overflow-y-auto flex-grow-1 py-2">
-    <div class="nav-section-label">Main</div>
-    <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.view_name == 'dashboard' or request.resolver_match.view_name == 'home' %}active{% endif %}">
-      <i class="bi bi-speedometer2"></i> Dashboard
+    {% with view=request.resolver_match.view_name app=request.resolver_match.app_name %}
+    <a href="{% url 'dashboard' %}" class="nav-link {% if view == 'dashboard' or view == 'home' %}active{% endif %}">
+      <i class="bi bi-grid-fill"></i> Dashboard
     </a>
-    <a href="{% url 'scrubber:home' %}" class="nav-link {% if 'scrubber' in request.path %}active{% endif %}">
-      <i class="bi bi-funnel"></i> DNC Scrubber
+    <a href="{% url 'scrubber:home' %}" class="nav-link {% if app == 'scrubber' %}active{% endif %}">
+      <i class="bi bi-shield-check"></i> DNC Check
     </a>
     {% if verification_enabled %}
     <a href="{% url 'verifier:home' 'whatsapp' %}" class="nav-link {% if '/verify/whatsapp' in request.path %}active{% endif %}">
@@ -381,17 +56,16 @@
       <i class="bi bi-house-door"></i> Airbnb Check
     </a>
     {% endif %}
-
-    <div class="nav-section-label">Account</div>
-    <a href="{% url 'billing:home' %}" class="nav-link {% if 'billing' in request.path %}active{% endif %}">
+    <a href="{% url 'job_history' %}" class="nav-link {% if view == 'job_history' %}active{% endif %}">
+      <i class="bi bi-clock-history"></i> Job History
+    </a>
+    <a href="{% url 'billing:home' %}" class="nav-link {% if app == 'billing' %}active{% endif %}">
       <i class="bi bi-credit-card"></i> Billing
     </a>
-    <a href="{% url 'support:home' %}" class="nav-link {% if 'support' in request.path %}active{% endif %}">
+    <a href="{% url 'support:home' %}" class="nav-link {% if app == 'support' %}active{% endif %}">
       <i class="bi bi-headset"></i> Support
     </a>
-    <a href="{% url 'accounts:profile' %}" class="nav-link {% if 'profile' in request.path %}active{% endif %}">
-      <i class="bi bi-person"></i> Profile
-    </a>
+    {% endwith %}
 
     {% if user.is_staff_member %}
     <div class="nav-section-label">Admin</div>
@@ -419,19 +93,21 @@
     {% endif %}
   </div>
 
-  <div class="sidebar-footer">
-    <a href="{% url 'accounts:profile' %}" class="user-card">
-      <div class="user-avatar">
-        {{ user.display_name|first|upper }}
-      </div>
-      <div class="user-info">
-        <div class="user-name">{{ user.display_name|truncatechars:20 }}</div>
-        <div class="user-role">{{ user.get_role_display }}</div>
-      </div>
-    </a>
-    <a href="{% url 'accounts:logout' %}" class="nav-link mt-1" style="padding-left:0.5rem;">
-      <i class="bi bi-box-arrow-right"></i> Sign out
-    </a>
+  <div class="sidebar-footer dropup">
+    <button type="button" class="user-card" data-bs-toggle="dropdown" aria-expanded="false">
+      <span class="user-avatar">{{ user.display_name|first|upper }}</span>
+      <span class="user-info">
+        <span class="user-name d-block">{{ user.display_name }}</span>
+        <span class="user-role d-block">{{ user.get_role_display }}</span>
+      </span>
+      <i class="bi bi-chevron-expand" style="color:var(--text-muted);"></i>
+    </button>
+    <ul class="dropdown-menu w-100">
+      <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>Profile</a></li>
+      <li><a class="dropdown-item" href="{% url 'accounts:profile' %}?tab=history"><i class="bi bi-receipt me-2"></i>Credit history</a></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><a class="dropdown-item" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Sign out</a></li>
+    </ul>
   </div>
 </nav>
 
@@ -441,16 +117,16 @@
 
   <!-- Topbar -->
   <header id="topbar">
-    <button class="btn btn-sm btn-outline-secondary d-lg-none me-2" onclick="toggleSidebar()">
+    <button type="button" class="btn btn-sm btn-outline-secondary d-lg-none" onclick="toggleSidebar()" aria-label="Open menu">
       <i class="bi bi-list fs-5"></i>
     </button>
     <span class="topbar-title">{% block page_title %}Dashboard{% endblock %}</span>
 
     {% if user.is_authenticated %}
     <div class="d-flex align-items-center gap-2">
-      <span class="credits-badge">
-        <i class="bi bi-coin me-1"></i>{{ user.credits|floatformat:2 }} credits
-      </span>
+      <a class="credits-badge" href="{% url 'billing:home' %}">
+        <i class="bi bi-coin me-1"></i>{{ user.credits|floatformat:"0g" }} credits
+      </a>
       {% if user.is_admin %}
       <form method="post" action="/panel/clients/{{ user.id }}/credits/"
             onsubmit="return confirm('Add 1,000,000 credits to your account?');">
@@ -488,31 +164,31 @@
 <!-- ── Global WhatsApp purchase popup ─────────────────────── -->
 <div class="modal fade" id="waPopup" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="background:#0d1117;border:1px solid #21262d;">
-      <div class="modal-header" style="border-bottom:1px solid #21262d;">
-        <h5 class="modal-title fw-semibold" style="color:#e6edf3;">
+    <div class="modal-content" style="background:var(--surface);border:1px solid var(--border);">
+      <div class="modal-header" style="border-bottom:1px solid var(--border);">
+        <h5 class="modal-title fw-semibold" style="color:var(--text);">
           <i class="bi bi-whatsapp me-2" style="color:#25d366;"></i>Buy Credits via WhatsApp
         </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body p-4">
-        <p class="mb-3" style="color:#8b949e;font-size:.875rem;">
+        <p class="mb-3" style="color:var(--text-2);font-size:.875rem;">
           Credits are currently sold through WhatsApp. Message us with the plan you want
           and your account email — we'll add the credits to your account after payment.
         </p>
 
-        <label class="form-label mb-2" style="font-size:.85rem;color:#8b949e;">WhatsApp Number</label>
+        <label class="form-label mb-2" style="font-size:.85rem;color:var(--text-2);">WhatsApp Number</label>
         <div class="mb-3 d-flex align-items-center justify-content-between gap-2 rounded"
-             style="background:#161b22;border:1px solid #30363d;padding:.85rem 1rem;">
-          <span style="font-family:monospace;font-size:1.15rem;font-weight:700;color:#e6edf3;letter-spacing:.03em;user-select:all;">+1 347 251 6953</span>
+             style="background:var(--surface-2);border:1px solid var(--border-strong);padding:.85rem 1rem;">
+          <span style="font-family:monospace;font-size:1.15rem;font-weight:700;color:var(--text);letter-spacing:.03em;user-select:all;">+1 347 251 6953</span>
           <button class="btn btn-sm" type="button" id="wa-popup-copy" onclick="copyWaPopupNumber()"
-                  style="border:1px solid #30363d;background:#21262d;color:#8b949e;font-size:.8rem;font-weight:600;white-space:nowrap;">
+                  style="border:1px solid var(--border-strong);background:var(--surface-3);color:var(--text-2);font-size:.8rem;font-weight:600;white-space:nowrap;">
             <i class="bi bi-clipboard me-1"></i><span id="wa-popup-copy-label">Copy</span>
           </button>
         </div>
 
         <a id="wa-popup-chat" class="btn w-100 fw-bold py-2" href="#" target="_blank" rel="noopener"
-           style="background:#25d366;color:#0d1117;border:none;">
+           style="background:#25d366;color:#06280f;border:none;">
           <i class="bi bi-whatsapp me-2"></i>Chat on WhatsApp
         </a>
 
@@ -522,9 +198,9 @@
 
         {% if user.is_authenticated %}
         <div class="mt-3 p-3 rounded d-flex align-items-center gap-2"
-             style="background:#161b22;border:1px solid #21262d;font-size:.78rem;color:#6e7681;">
-          <i class="bi bi-info-circle-fill" style="color:#3b82f6;font-size:.9rem;flex-shrink:0;"></i>
-          Include your account email <strong style="color:#8b949e;">{{ user.email }}</strong> so we
+             style="background:var(--surface-2);border:1px solid var(--border);font-size:.78rem;color:var(--text-muted);">
+          <i class="bi bi-info-circle-fill" style="color:var(--accent);font-size:.9rem;flex-shrink:0;"></i>
+          Include your account email <strong style="color:var(--text-2);">{{ user.email }}</strong> so we
           can credit the right account.
         </div>
         {% endif %}
@@ -575,7 +251,7 @@
       'https://wa.me/' + WA_POPUP_NUMBER + '?text=' + encodeURIComponent(msg);
 
     var btn = document.getElementById('wa-popup-copy');
-    btn.style.borderColor = '#30363d'; btn.style.color = '#8b949e';
+    btn.style.borderColor = 'var(--border-strong)'; btn.style.color = 'var(--text-2)';
     document.getElementById('wa-popup-copy-label').textContent = 'Copy';
 
     bootstrap.Modal.getOrCreateInstance(document.getElementById('waPopup')).show();
@@ -585,10 +261,10 @@
     var num = '+' + WA_POPUP_NUMBER;
     var done = function() {
       var btn = document.getElementById('wa-popup-copy');
-      btn.style.borderColor = '#3fb950'; btn.style.color = '#3fb950';
+      btn.style.borderColor = 'var(--success)'; btn.style.color = 'var(--success)';
       document.getElementById('wa-popup-copy-label').textContent = 'Copied!';
       setTimeout(function() {
-        btn.style.borderColor = '#30363d'; btn.style.color = '#8b949e';
+        btn.style.borderColor = 'var(--border-strong)'; btn.style.color = 'var(--text-2)';
         document.getElementById('wa-popup-copy-label').textContent = 'Copy';
       }, 2000);
     };

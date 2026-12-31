@@ -1,0 +1,5 @@
+{% if status == 'completed' %}<span class="badge bg-success">Completed</span>
+{% elif status == 'processing' %}<span class="badge bg-primary">Processing</span>
+{% elif status == 'failed' %}<span class="badge bg-danger">Failed</span>
+{% elif status == 'pending' or status == 'queued' %}<span class="badge bg-warning">Queued</span>
+{% else %}<span class="badge bg-secondary">{{ status|capfirst }}</span>{% endif %}
